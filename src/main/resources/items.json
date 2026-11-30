@@ -9,7 +9,8 @@
         "attributes": ["BLUDGEONING"],
         "properties": [],
         "tags": [],
-        "mastery": ""
+        "mastery": "",
+        "skip": true
     },
     "IMPROVISED_WEAPON": {
         "type": "WEAPON",
@@ -23,7 +24,8 @@
         "tags": [],
         "mastery": "",
         "shortRange": 20,
-        "longRange": 60
+        "longRange": 60,
+        "skip": true
     },
     "ITEM_CLUB": {
         "type": "WEAPON",

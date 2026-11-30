@@ -1,5 +1,7 @@
 package com.dnd.frontend.panes;
 
+import com.dnd.utils.Numbers;
+
 import com.dnd.frontend.ViewModel;
 import com.dnd.frontend.language.TranslationManager;
 import com.dnd.frontend.tabs.InfoTab;
@@ -189,16 +191,7 @@ public class HealthPane extends GridPane {
 
     private void generateHealthUI() {
         // Restrict input to positive integers
-        hpCustom.textProperty().addListener((_, oldValue, newValue) -> {
-            if (!newValue.matches("\\d*")) { // Allow only digits
-                hpCustom.setText(oldValue); // Revert to the old value if invalid input is detected
-            }
-            if (!newValue.isEmpty()) {
-                character.getHealth().set(Integer.parseInt(newValue));
-            } else {
-                character.getHealth().set(0);
-            }
-        });
+        hpCustom.textProperty().addListener((_, oldValue, v) -> character.getCustomHealth().set(Numbers.parseIntOr(v, 0)));
 
         character.getHealth().addListener(newVal -> {
             hpCustom.setText(String.valueOf(newVal));

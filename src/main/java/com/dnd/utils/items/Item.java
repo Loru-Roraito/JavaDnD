@@ -48,7 +48,7 @@ public class Item implements MyItems<Item> {
 
     @Override
     public Item copy() {
-        return new Item(name.get());
+        return new Item(name.get(), quantity.get());
     }
 
     @Override

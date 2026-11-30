@@ -6,6 +6,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
+import java.util.Arrays;
 
 import com.dnd.frontend.language.TranslationManager;
 import com.dnd.utils.items.Item;
@@ -46,6 +47,7 @@ public class CharacterSerializer {
         public String finesseAbility;
         public String userDescription;
         public int health;
+        public int customizedHealth;
         public int temporaryHP;
         public int currentHealth;
         public int customHealth;
@@ -102,11 +104,9 @@ public class CharacterSerializer {
         public TraitData[] traits;
     }
 
-    public static class ItemData {
-        public String nominative;
-        
-        public ItemData(String nominative) {
-            this.nominative = nominative;
+    public record ItemData(String nominative, int quantity) {
+        public ItemData {
+            if (quantity <= 0) quantity = 1; // older saves have no quantity -> Gson passes 0
         }
     }
 
@@ -202,6 +202,7 @@ public class CharacterSerializer {
             data.finesseAbility = character.getFinesseAbility().get();
             data.userDescription = character.getUserDescription().get();
             data.health = character.getHealth().get();
+            data.customizedHealth = character.getCustomizedHealth().get();
             data.temporaryHP = character.getTemporaryHP().get();
             data.currentHealth = character.getCurrentHealth().get();
             data.customHealth = character.getCustomHealth().get();
@@ -306,9 +307,8 @@ public class CharacterSerializer {
 
             // Items
             data.items = character.getItems().getList().stream()
-                .map(i -> new ItemData(i.getName()))
+                .map(i -> new ItemData(i.getName(), i.getQuantity()))
                 .toArray(ItemData[]::new);
-
 
             data.traits = character.getTraits().getList().stream()
                 .map(t -> new TraitData(t.getNominative(), t.getLevel().get(), t.getChargesLeft().get()))
@@ -327,10 +327,10 @@ public class CharacterSerializer {
                     .toArray(SpellData[]::new))
                 .toArray(SpellData[][]::new);
 
-            data.mainHand = new ItemData(character.getMainHand().get().getNominative());
-            data.offHand = new ItemData(character.getOffHand().get().getNominative());
-            data.armor = new ItemData(character.getArmor().get().getNominative());
-            data.shield = new ItemData(character.getShield().get().getNominative());
+            data.mainHand = new ItemData(character.getMainHand().get().getNominative(), 1);
+            data.offHand = new ItemData(character.getOffHand().get().getNominative(), 1);
+            data.armor = new ItemData(character.getArmor().get().getNominative(), 1);
+            data.shield = new ItemData(character.getShield().get().getNominative(), 1);
             
             gson.toJson(data, writer);
             return true;
@@ -382,6 +382,7 @@ public class CharacterSerializer {
                 character.getFinesseAbility().set(data.finesseAbility);
                 character.getUserDescription().set(data.userDescription);
                 character.getHealth().set(data.health);
+                character.getCustomizedHealth().set(data.customizedHealth);
                 character.getTemporaryHP().set(data.temporaryHP);
                 character.getCurrentHealth().set(data.currentHealth);
                 character.getCustomHealth().set(data.customHealth);
@@ -467,10 +468,9 @@ public class CharacterSerializer {
                     character.getChoiceToolProficiencies().add(new Proficiency(prof.nominative, prof.group));
                 }
 
-                character.getItems().getList().clear();
-                for (ItemData item : data.items) {
-                    character.getItems().add(new Item(item.nominative));
-                }
+                character.getItems().setAll(Arrays.stream(data.items)
+                    .map(i -> new Item(i.nominative(), i.quantity()))
+                    .toList());
 
                 character.getTraits().getList().clear();
                 for (TraitData trait : data.traits) {
@@ -493,10 +493,10 @@ public class CharacterSerializer {
                     }
                 }
 
-                character.getMainHand().set(new Item(data.mainHand.nominative));
-                character.getOffHand().set(new Item(data.offHand.nominative));
-                character.getArmor().set(new Item(data.armor.nominative));
-                character.getShield().set(new Item(data.shield.nominative));
+                character.getMainHand().set(new Item(data.mainHand.nominative()));
+                character.getOffHand().set(new Item(data.offHand.nominative()));
+                character.getArmor().set(new Item(data.armor.nominative()));
+                character.getShield().set(new Item(data.shield.nominative()));
                 
                 character.setPath(file.getAbsolutePath());
                 character.setSaveName(file.getName().replace(".dnd", ""));

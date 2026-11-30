@@ -1,5 +1,7 @@
 package com.dnd.backend;
 
+import com.dnd.utils.Numbers;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -106,6 +108,7 @@ public class GameCharacter {
     private final static int[] standardArray = new int[] {15, 14, 13, 12, 10, 8};
     private static int[] skillAbilities;
 
+    private final ObservableInteger customizedHealth = new ObservableInteger(0);
     private final ObservableInteger totalLevel = new ObservableInteger(0);
     private final ObservableInteger initiativeBonus = new ObservableInteger(0);
     private final ObservableInteger proficiencyBonus = new ObservableInteger(2);
@@ -753,6 +756,10 @@ public class GameCharacter {
 
     public ObservableInteger getHealth() {
         return health;
+    }
+
+    public ObservableInteger getCustomizedHealth() {
+        return customizedHealth;
     }
 
     public ObservableInteger getTemporaryHP() {
@@ -1605,7 +1612,7 @@ public class GameCharacter {
         // Bind the abilityModifier to the corresponding ability
         Runnable updateAbilityModifier = () -> {
             int ability = abilities[index].get();
-            int modifier = (ability - 10) / 2;
+            int modifier = Math.floorDiv(ability - 10, 2);
             abilityModifiers[index].set(modifier);
         };
         abilities[index].addListener(_ -> updateAbilityModifier.run());
@@ -1791,7 +1798,7 @@ public class GameCharacter {
             int modifier;
             switch (dexterity) {
                 case 1 -> modifier = 0; // no DEX bonus
-                case 2 -> modifier = Math.max(abilityModifiers[1].get(), 2); // max +2 bonus
+                case 2 -> modifier = Math.min(abilityModifiers[1].get(), 2); // max +2 bonus
                 default -> modifier = abilityModifiers[1].get();
             }
             if (customAC.get() > 0) {
@@ -1871,8 +1878,6 @@ public class GameCharacter {
                 fix += Math.max((levels[i].get() - isFirstClass) * abilityModifiers[2].get(), 0);
                 if (healthMethod.get().equals("MEDIUM_HP")) {
                     var += Math.max((levels[i].get() - isFirstClass) * (hitDies[i].get() / 2 + 1), 0);
-                } else if (healthMethod.get().equals("RANDOM")) {
-                    var += 0;
                 }
 
                 switch (hitDies[i].get()) {
@@ -1881,6 +1886,10 @@ public class GameCharacter {
                     case 10 -> newMaximumHitDies[2] += levels[i].get();
                     case 12 -> newMaximumHitDies[3] += levels[i].get();
                 }
+            }
+
+            if (healthMethod.get().equals("CUSTOM")) {
+                var = customizedHealth.get();
             }
 
             for (int i = 0; i < 4; i++) {
@@ -1907,6 +1916,7 @@ public class GameCharacter {
             hitDies[i].addListener(_ -> updateHealth.run());
         }
         healthMethod.addListener(_ -> updateHealth.run());
+        customizedHealth.addListener(_ -> updateHealth.run());
         abilityModifiers[2].addListener(_ -> updateHealth.run());
 
         Runnable maxHealth = () -> {
@@ -1917,14 +1927,7 @@ public class GameCharacter {
         health.addListener(_ -> maxHealth.run());
         currentHealth.addListener(_ -> maxHealth.run());
 
-        currentHealthShown.addListener((newValue) -> {
-            if (newValue != null) {
-                int parsedValue = Integer.parseInt(newValue);
-                currentHealth.set(parsedValue); // Update property
-            } else {
-                currentHealth.set(health.get()); // Set a default value
-            }
-        });
+        currentHealthShown.addListener(v -> currentHealth.set(Numbers.parseIntOr(v, health.get())));
 
         currentHealth.addListener((newValue) -> {
             if (newValue != null) {
@@ -1932,14 +1935,7 @@ public class GameCharacter {
             }
         });
 
-        customHealthShown.addListener((newValue) -> {
-            if (newValue != null) {
-                int parsedValue = Integer.parseInt(newValue);
-                customHealth.set(parsedValue); // Update property
-            } else {
-                customHealth.set(0); // Set a default value
-            }
-        });
+        customHealthShown.addListener(v -> customHealth.set(Numbers.parseIntOr(v, 0)));
 
         customHealth.addListener((newValue) -> {
             if (newValue != null) {
@@ -1992,14 +1988,7 @@ public class GameCharacter {
     private void bindMoneys() {
         for (int i = 0; i < moneys.length; i++) {
             int index = i;
-            moneysShown[index].addListener((newValue) -> {
-                if (newValue != null && !newValue.equals("")) {
-                    int parsedValue = Integer.parseInt(newValue);
-                    moneys[index].set(parsedValue); // Update the money property
-                } else {
-                    moneys[index].set(0); // Set a default value
-                }
-            });
+            moneysShown[index].addListener(v -> moneys[index].set(Numbers.parseIntOr(v, 0)));
 
             moneys[index].addListener((newValue) -> {
                 if (newValue != null) {
@@ -2529,7 +2518,7 @@ public class GameCharacter {
                         valid = false;
                     }
 
-                    if (magic && (getInt(new String[] {"classes", classes[index].get(), "spell_levels"}) == 0 || getInt(new String[] {"classes", classes[index].get(), "subclasses", subclasses[index].get(), "spell_levels"}) == 0)) {
+                    if (magic && (getInt(new String[] {"classes", classes[index].get(), "spell_levels"}) == 0 && getInt(new String[] {"classes", classes[index].get(), "subclasses", subclasses[index].get(), "spell_levels"}) == 0)) {
                         valid = false;
                     }
 
@@ -2697,13 +2686,13 @@ public class GameCharacter {
                 }
 
                 for (int j = 0; j < classes.length; j++) {
-                    switch (getInt(new String[] {"classes", classes[index].get(), "spell_levels"})) {
+                    switch (getInt(new String[] {"classes", classes[j].get(), "spell_levels"})) {
                         case 1 -> magicLevels += levels[j].get(); // Full magic class
                         case 2 -> halfLevels += levels[j].get() / 2.0; // Only get half the spell levels
                         case 3 -> thirdLevels += levels[j].get() / 3.0; // Only get third the spell levels
                     }
 
-                    switch (getInt(new String[] {"classes", classes[index].get(), "subclasses", subclasses[index].get(), "spell_levels"})) {
+                    switch (getInt(new String[] {"classes", classes[j].get(), "subclasses", subclasses[j].get(), "spell_levels"})) {
                         case 1 -> magicLevels += levels[j].get(); // Full magic class
                         case 2 -> halfLevels += levels[j].get() / 2.0; // Only get half the spell levels
                         case 3 -> thirdLevels += levels[j].get() / 3.0; // Only get third the spell levels
@@ -2932,13 +2921,13 @@ public class GameCharacter {
                     boolean hasAttributes = true;
                     for (String attribute : attributes) {
                         hasAttributes = false;
-                        if (Arrays.asList(mainHand.get().getAttributes()).contains(attribute)) {
-                            hasMainProficiency.set(true);
+                        if (Arrays.asList(offHand.get().getAttributes()).contains(attribute)) {
+                            hasOffProficiency.set(true);
                             return;
                         }
                     }
                     if (hasAttributes) {
-                        hasMainProficiency.set(true);
+                        hasOffProficiency.set(true);
                         return;
                     }
                 }
@@ -3111,6 +3100,7 @@ public class GameCharacter {
         copy.unconscious.set(unconscious.get());
         
         copy.exhaustion.set(exhaustion.get());
+        copy.customizedHealth.set(customizedHealth.get());
 
         return copy;
     }
@@ -3173,21 +3163,19 @@ public class GameCharacter {
                 }
             }
             case "POINT_BUY" -> {
-                // TODO: statistically impossible infinite loop
-                while (generationPoints.get() > 0) {
-                    int randomIndex = (int) (Math.random() * abilityBases.length);
-                    ObservableInteger abilityBase = abilityBases[randomIndex];
-                    int score = abilityBase.get();
-                    int cost = 1;
-                    if (score >= 13) {
-                        cost = 2;
+                List<Integer> candidates = new ArrayList<>();
+                do {
+                    candidates.clear();
+                    for (int i = 0; i < abilityBases.length; i++) {
+                        if (availablePluses[i].get()) {
+                            candidates.add(i);
+                        }
                     }
-                    if (generationPoints.get() - cost >= 0) {
-                        score++;
-                        generationPoints.set(generationPoints.get() - cost);
+                    if (!candidates.isEmpty()) {
+                        int chosen = candidates.get((int) (Math.random() * candidates.size()));
+                        abilityBases[chosen].set(abilityBases[chosen].get() + 1);
                     }
-                    abilityBase.set(score);
-                }
+                } while (!candidates.isEmpty());
             }
             case "RANDOM" -> {
                 for (int i = 0; i < abilityBasesShown.length; i++) {
@@ -3504,12 +3492,16 @@ public class GameCharacter {
         }
 
         if (healthMethod.get().equals("RANDOM")) {
-            healthMethod.set("CUSTOM");
-            int hp = 0;
+            int rolled = 0;
             for (int i = 0; i < classes.length; i++) {
-                hp += Math.max((levels[i].get() - 1) * (int) (Math.random() * hitDies[i].get()), 0);
+                // The first class's level 1 is already counted in fixedHealth (max hit die)
+                int rolls = (i == 0) ? levels[i].get() - 1 : levels[i].get();
+                if (rolls > 0 && hitDies[i].get() > 0) {
+                    rolled += ThrowManager.getInstance().throwDice(rolls, hitDies[i].get(), 0, false, false);
+                }
             }
-            health.set(fixedHealth.get() + hp);
+            customizedHealth.set(rolled);
+            healthMethod.set("CUSTOM");
         }
         
         boolean hasRandomSkill = true;

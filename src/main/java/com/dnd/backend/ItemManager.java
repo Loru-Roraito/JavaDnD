@@ -27,7 +27,7 @@ public class ItemManager extends Manager{
     public String[] getTools() {
         List<String> keys = new ArrayList<>();
         for (String itemName : rootNode.keySet()) {
-            if (getString(new String[] {itemName, "type"}).equals("TOOL")) {
+            if (getString(new String[] {itemName, "type"}).equals("TOOL") || getString(new String[] {itemName, "type"}).equals("TOOL_TYPE")) {
                 keys.add(itemName);
             }
         }
@@ -37,7 +37,9 @@ public class ItemManager extends Manager{
     public String[] getAllItems() {
         List<String> keys = new ArrayList<>();
         for (String itemName : rootNode.keySet()) {
-            keys.add(itemName);
+            if (!getBoolean(new String[] {itemName, "skip"})) {
+                keys.add(itemName);
+            }
         }
         return keys.toArray(String[]::new);
     }

@@ -5,6 +5,9 @@ import com.dnd.backend.TraitManager;
 import com.dnd.utils.observables.ObservableInteger;
 import com.dnd.utils.observables.ObservableString;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class Trait implements MyItems<Trait> {
     private final GameCharacter character;
     private final ObservableString name;
@@ -14,6 +17,8 @@ public class Trait implements MyItems<Trait> {
     private final ObservableInteger damage;
 
     private final ObservableInteger level;
+
+    private final List<Runnable> subscriptions = new ArrayList<>();
     
     @Override
     public String getName() {
@@ -55,12 +60,12 @@ public class Trait implements MyItems<Trait> {
         if (charges.length != 0) {
             charge = new ObservableInteger(charges[level.get()]);
             chargesLeft = new ObservableInteger(charge.get());
-            level.addListener((newVal) -> {
+            subscriptions.add(level.addListener((newVal) -> {
                 charge.set(charges[newVal]);
                 if (chargesLeft.get() > charge.get()) {
                     chargesLeft.set(charge.get());
                 }
-            });
+            }));
         } else if (!chargeAbility.equals("")) {
             charge = character.getAbilityModifier(GameCharacter.getAbilityIndex(chargeAbility));
             chargesLeft = new ObservableInteger(charge.get());
@@ -69,7 +74,7 @@ public class Trait implements MyItems<Trait> {
                     chargesLeft.set(newVal);
                 }
             });
-        }else {
+        } else {
             charge = new ObservableInteger(-1);
             chargesLeft = new ObservableInteger(-1);
         }

@@ -10,17 +10,17 @@ import com.dnd.backend.GroupManager;
 import com.dnd.backend.ItemManager;
 import com.dnd.frontend.ViewModel;
 import com.dnd.frontend.language.TranslationManager;
-import com.dnd.frontend.tooltip.FrozenTooltipManager;
+import com.dnd.frontend.tooltip.SuggestionTextField;
 import com.dnd.frontend.tooltip.TooltipComboBox;
 import com.dnd.frontend.tooltip.TooltipLabel;
 import com.dnd.frontend.tooltip.TooltipListView;
 import com.dnd.utils.observables.CustomObservableList;
+import com.dnd.utils.Numbers;
 
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
-import javafx.geometry.Bounds;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -30,7 +30,6 @@ import javafx.scene.control.SelectionMode;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
-import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.control.TitledPane;
@@ -39,7 +38,6 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.stage.Popup;
 
 public class ExtraTab extends Tab{
     public ExtraTab(ViewModel character, TabPane mainTabPane){
@@ -110,25 +108,10 @@ public class ExtraTab extends Tab{
 
         TooltipLabel hpLabel = new TooltipLabel(getTranslation("HIT_POINTS_BONUS") + ": ", getTranslation("HIT_POINTS_BONUS"), mainTabPane);
         TextField hpField = new TextField();
-        hpField.setTextFormatter(new TextFormatter<>(change -> {
-            String newText = change.getControlNewText();
-            if (newText.matches("^\\d*$")) {
-                return change;
-            }
-            return null;
-        }));
+        hpField.setTextFormatter(new TextFormatter<>(c ->
+            c.getControlNewText().matches("\\d{0,4}") ? c : null));
+        hpField.textProperty().addListener((_, _, v) -> character.getCustomHealth().set(Numbers.parseIntOr(v, 0)));
 
-        
-        hpField.textProperty().addListener((_, oldValue, newValue) -> {
-            if (!newValue.matches("\\d*")) { // Allow only digits
-                hpField.setText(oldValue); // Revert to the old value if invalid input is detected
-            }
-            if (!newValue.isEmpty()) {
-                character.getCustomHealth().set(Integer.parseInt(newValue));
-            } else {
-                character.getCustomHealth().set(0);
-            }
-        });
         character.getCustomHealth().addListener(newVal -> {
             hpField.setText(String.valueOf(newVal));
         });
@@ -196,7 +179,7 @@ public class ExtraTab extends Tab{
         VBox itemBox = new VBox(5);
         customItemsPane.setContent(itemBox);
 
-        ObservableList<String> itemTypes = FXCollections.observableArrayList("ITEM", "WEAPON", "ARMOR", "SHIELD");
+        ObservableList<String> itemTypes = FXCollections.observableArrayList("ITEM", "WEAPON", "ARMOR", "SHIELD", "TOOL");
         TooltipComboBox itemType = new TooltipComboBox(itemTypes, mainTabPane);
         itemType.setValue("ITEM");
         itemBox.getChildren().add(itemType);
@@ -466,7 +449,90 @@ public class ExtraTab extends Tab{
         shieldBox.setVisible(false);
         shieldBox.setManaged(false);
 
-        itemBox.getChildren().addAll(weaponBox, armorBox, shieldBox);
+        VBox toolBox = new VBox(5);
+        TooltipComboBox ability = new TooltipComboBox(FXCollections.observableArrayList(getStrings(new String[] {"abilities"})), mainTabPane, false);
+        ability.getSelectionModel().selectFirst();
+
+        HBox utilize1 = new HBox(5);
+        Label utilizeLabel1a = new Label(getTranslation("DC") + ": ");
+        TextField utilizeField1a = new TextField();
+        utilizeField1a.setTextFormatter(new TextFormatter<>(change -> {
+            String newText = change.getControlNewText();
+            if (newText.matches("^\\d*$")) {
+                return change;
+            }
+            return null;
+        }));
+        Label utilizeLabel1b = new Label(getTranslation("UTILIZE") + ": ");
+        TextField utilizeField1b = new TextField();
+        utilize1.getChildren().addAll(utilizeLabel1a, utilizeField1a, utilizeLabel1b, utilizeField1b);
+
+        HBox utilize2 = new HBox(5);
+        Label utilizeLabel2a = new Label(getTranslation("DC") + ": ");
+        TextField utilizeField2a = new TextField();
+        utilizeField2a.setTextFormatter(new TextFormatter<>(change -> {
+            String newText = change.getControlNewText();
+            if (newText.matches("^\\d*$")) {
+                return change;
+            }
+            return null;
+        }));
+        Label utilizeLabel2b = new Label(getTranslation("UTILIZE") + ": ");
+        TextField utilizeField2b = new TextField();
+        utilize2.getChildren().addAll(utilizeLabel2a, utilizeField2a, utilizeLabel2b, utilizeField2b);
+
+        CustomObservableList<String> craftItems = new CustomObservableList<>();
+        VBox craftItemsBox = new VBox(5);
+        Runnable updateCraftItemsList = () -> {
+            craftItemsBox.getChildren().clear();
+            for (String item : craftItems.getList()) {
+                HBox newItemBox = new HBox(5);
+                String itemText;
+                String quantity = item.split(" ")[0];
+                if (quantity.matches("\\d+")) {
+                    itemText = quantity + " " + getTranslation(item.split(" ")[1]);
+                } else {
+                    itemText = getTranslation(item);
+                }
+                Label itemLabel = new Label("    " + itemText);
+                Button removeButton = new Button(getTranslation("-"));
+                removeButton.setOnAction(_ -> {
+                    craftItems.remove(item);
+                });
+                newItemBox.getChildren().addAll(removeButton, itemLabel);
+                craftItemsBox.getChildren().add(newItemBox);
+            }
+        };
+        updateCraftItemsList.run();
+        craftItems.addListener(_ -> updateCraftItemsList.run());
+        
+        ObservableList<String> allItemsList = FXCollections.observableArrayList(getTranslations(getAllItems()));
+        SuggestionTextField craftItemsField = new SuggestionTextField(getTranslation("ADD_ITEM"), allItemsList);
+        
+        // Handle keyboard navigation
+        craftItemsField.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ENTER) {
+                String nameItem = craftItemsField.getText().trim();
+                if (nameItem.split(" ")[0].matches("\\d+")) {
+                    nameItem = nameItem.split(" ")[0] + " " + getOriginal(nameItem.substring(nameItem.indexOf(" ") + 1));
+                } else {
+                    nameItem = getOriginal(nameItem);
+                }
+                if (!nameItem.isEmpty()) {
+                    craftItems.add(nameItem);
+                    craftItemsField.clear();
+                }
+            } else if (event.getCode() == KeyCode.ESCAPE) {
+                craftItemsField.clear();
+                craftItemsField.getParent().requestFocus();
+            }
+        });
+
+        toolBox.getChildren().addAll(ability, utilize1, utilize2);
+        toolBox.setVisible(false);
+        toolBox.setManaged(false);
+
+        itemBox.getChildren().addAll(weaponBox, armorBox, shieldBox, toolBox);
 
         weaponBox.setVisible(false);
         weaponBox.setManaged(false);
@@ -474,6 +540,8 @@ public class ExtraTab extends Tab{
         armorBox.setManaged(false);
         shieldBox.setVisible(false);
         shieldBox.setManaged(false);
+        toolBox.setVisible(false);
+        toolBox.setManaged(false);
 
         itemType.valueProperty().addListener((_, _, selected) -> {
             weaponBox.setVisible(selected.equals("WEAPON"));
@@ -482,6 +550,8 @@ public class ExtraTab extends Tab{
             armorBox.setManaged(selected.equals("ARMOR"));
             shieldBox.setVisible(selected.equals("SHIELD"));
             shieldBox.setManaged(selected.equals("SHIELD"));
+            toolBox.setVisible(selected.equals("TOOL"));
+            toolBox.setManaged(selected.equals("TOOL"));
         });
 
         Button saveItem = new Button(getTranslation("ADD_UPDATE_ITEM"));
@@ -903,89 +973,11 @@ public class ExtraTab extends Tab{
         updateEquipmentList.run();
         equipmentItems.addListener(_ -> updateEquipmentList.run());
         
-        TextField equipmentsA = new TextField();
-        equipmentsA.setPromptText(getTranslation("ADD_ITEM"));
-        equipmentsA.setOnMouseClicked(event -> {
-            FrozenTooltipManager.isFrozen().set(true);
-        });
-        
-        Popup suggestionPopup = new Popup();
-        ListView<String> suggestionList = new ListView<>();
-        suggestionPopup.getContent().add(suggestionList);
-        suggestionPopup.setAutoHide(true);
-
-        // Get all available items
-        ObservableList<String> allItemsList = FXCollections.observableArrayList(getTranslations(getAllItems()));
-
-        // Listen to text changes for autocomplete
-        equipmentsA.textProperty().addListener((_, _, newValue) -> {
-            if (newValue == null || newValue.trim().isEmpty()) {
-                suggestionPopup.hide();
-                return;
-            }
-
-            // Extract the item name (remove quantity prefix if present)
-            String searchText = newValue.trim();
-            if (searchText.split(" ")[0].matches("\\d+") && searchText.split(" ").length > 1) {
-                searchText = searchText.substring(searchText.indexOf(" ") + 1);
-            }
-
-            // Filter items based on input
-            ObservableList<String> filteredItems = FXCollections.observableArrayList();
-            for (String item : allItemsList) {
-                if (item.toLowerCase().contains(searchText.toLowerCase())) {
-                    filteredItems.add(item);
-                }
-            }
-
-            if (filteredItems.isEmpty()) {
-                suggestionPopup.hide();
-            } else {
-                suggestionList.setItems(filteredItems);
-        
-                // Adjust height based on number of items (max 5 visible)
-                int visibleItems = Math.min(filteredItems.size(), 5);
-                suggestionList.setPrefHeight(visibleItems * 24 + 2); // TODO: make dynamic
-                suggestionList.getSelectionModel().selectFirst();
-                
-                // Show popup below the text field
-                if (!suggestionPopup.isShowing()) {
-                    Bounds bounds = equipmentsA.localToScreen(equipmentsA.getBoundsInLocal());
-                    if (bounds != null) {
-                        suggestionPopup.show(equipmentsA, bounds.getMinX(), bounds.getMaxY());
-                    }
-                }
-            }
-        });
-
-        // Handle selection from suggestion list
-        Runnable suggestionHandler = () -> {
-            String selectedItem = suggestionList.getSelectionModel().getSelectedItem();
-            if (selectedItem != null) {
-                // Preserve quantity prefix if it exists
-                String currentText = equipmentsA.getText().trim();
-                if (currentText.split(" ")[0].matches("\\d+")) {
-                    String quantity = currentText.split(" ")[0];
-                    equipmentsA.setText(quantity + " " + selectedItem);
-                } else {
-                    equipmentsA.setText(selectedItem);
-                }
-                suggestionPopup.hide();
-                equipmentsA.requestFocus();
-                equipmentsA.positionCaret(equipmentsA.getText().length());
-            }
-        };
-
-        suggestionList.setOnMouseClicked(_ -> {
-            suggestionHandler.run();
-        });
+        SuggestionTextField equipmentsA = new SuggestionTextField(getTranslation("ADD_ITEM"), allItemsList);
         
         // Handle keyboard navigation
         equipmentsA.setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.ENTER) {
-                suggestionHandler.run();
-                equipmentsA.requestFocus();
-                suggestionList.getSelectionModel().clearSelection();
                 String nameItem = equipmentsA.getText().trim();
                 if (nameItem.split(" ")[0].matches("\\d+")) {
                     nameItem = nameItem.split(" ")[0] + " " + getOriginal(nameItem.substring(nameItem.indexOf(" ") + 1));
@@ -999,45 +991,6 @@ public class ExtraTab extends Tab{
             } else if (event.getCode() == KeyCode.ESCAPE) {
                 equipmentsA.clear();
                 equipmentsA.getParent().requestFocus();
-            }
-        });
-
-        suggestionList.setOnKeyPressed(event -> {
-            switch (event.getCode()) {
-                case TAB -> {
-                    suggestionHandler.run();
-                    equipmentsA.requestFocus();
-                    suggestionList.getSelectionModel().clearSelection();
-                }
-                case ESCAPE -> {
-                    suggestionPopup.hide();
-                    equipmentsA.requestFocus();
-                }
-                case ENTER -> {
-                    suggestionHandler.run();
-                    equipmentsA.requestFocus();
-                    suggestionList.getSelectionModel().clearSelection();
-                    String nameItem = equipmentsA.getText().trim();
-                    if (nameItem.split(" ")[0].matches("\\d+")) {
-                        nameItem = nameItem.split(" ")[0] + " " + getOriginal(nameItem.substring(nameItem.indexOf(" ") + 1));
-                    } else {
-                        nameItem = getOriginal(nameItem);
-                    }
-                    if (!nameItem.isEmpty()) {
-                        equipmentItems.add(nameItem);
-                        equipmentsA.clear();
-                    }
-                }
-                default -> {
-                }
-            }
-        });
-
-        // Hide popup when text field loses focus (unless clicking on suggestion list)
-        equipmentsA.focusedProperty().addListener((_, _, isNowFocused) -> {
-            if (!isNowFocused && !suggestionList.isFocused()) {
-                suggestionPopup.hide();
-                FrozenTooltipManager.isFrozen().set(false);
             }
         });
 

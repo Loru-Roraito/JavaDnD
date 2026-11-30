@@ -360,7 +360,6 @@ public class ViewModel {
         }
 
         int maxLineages = backend.getMaxLineages();
-        int maxSets = backend.getMaxSets();
 
         selectableLineages = new StringProperty[maxLineages];
         for (int i = 0; i < maxLineages; i++) {
@@ -368,14 +367,15 @@ public class ViewModel {
             bindObservableString(selectableLineages[i], backend.getSelectableLineage(i));
         }
 
-        classEquipment = new StringProperty[maxSets];
-        for (int i = 0; i < maxSets; i++) {
+        int equipmentSlots = backend.getMaxSets() + 1;
+        classEquipment = new StringProperty[equipmentSlots];
+        for (int i = 0; i < equipmentSlots; i++) {
             classEquipment[i] = new SimpleStringProperty(backend.getClassEquipment(i).get());
             bindObservableString(classEquipment[i], backend.getClassEquipment(i));
         }
 
-        backgroundEquipment = new StringProperty[maxSets];
-        for (int i = 0; i < maxSets; i++) {
+        backgroundEquipment = new StringProperty[equipmentSlots];
+        for (int i = 0; i < equipmentSlots; i++) {
             backgroundEquipment[i] = new SimpleStringProperty(backend.getBackgroundEquipment(i).get());
             bindObservableString(backgroundEquipment[i], backend.getBackgroundEquipment(i));
         }

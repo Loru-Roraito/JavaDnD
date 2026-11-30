@@ -8,7 +8,7 @@ import com.dnd.backend.GroupManager;
 import com.dnd.backend.ItemManager;
 import com.dnd.frontend.ViewModel;
 import com.dnd.frontend.language.TranslationManager;
-import com.dnd.frontend.tooltip.FrozenTooltipManager;
+import com.dnd.frontend.tooltip.SuggestionTextField;
 import com.dnd.frontend.tooltip.TooltipComboBox;
 import com.dnd.frontend.tooltip.TooltipLabel;
 import com.dnd.utils.items.Item;
@@ -16,17 +16,14 @@ import com.dnd.utils.observables.ObservableInteger;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.geometry.Bounds;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.ListView;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import javafx.stage.Popup;
 
 
 public class EquipmentPane extends GridPane {
@@ -484,85 +481,9 @@ public class EquipmentPane extends GridPane {
         });
         add(itemsBox, 0, 3);
 
-        TextField addItem = new TextField();
-        addItem.setPromptText(getTranslation("ADD_ITEM"));
-        add(addItem, 0, 4);
-
-        addItem.setOnMouseClicked(event -> {
-            FrozenTooltipManager.isFrozen().set(true);
-        });
-
-        // Create autocomplete popup
-        Popup suggestionPopup = new Popup();
-        ListView<String> suggestionList = new ListView<>();
-        suggestionPopup.getContent().add(suggestionList);
-        suggestionPopup.setAutoHide(true);
-
-        // Get all available items
         ObservableList<String> allItemsList = FXCollections.observableArrayList(getTranslations(getAllItems()));
-
-        // Listen to text changes for autocomplete
-        addItem.textProperty().addListener((_, _, newValue) -> {
-            if (newValue == null || newValue.trim().isEmpty()) {
-                suggestionPopup.hide();
-                return;
-            }
-
-            // Extract the item name (remove quantity prefix if present)
-            String searchText = newValue.trim();
-            if (searchText.split(" ")[0].matches("\\d+") && searchText.split(" ").length > 1) {
-                searchText = searchText.substring(searchText.indexOf(" ") + 1);
-            }
-
-            // Filter items based on input
-            ObservableList<String> filteredItems = FXCollections.observableArrayList();
-            for (String item : allItemsList) {
-                if (item.toLowerCase().contains(searchText.toLowerCase())) {
-                    filteredItems.add(item);
-                }
-            }
-
-            if (filteredItems.isEmpty()) {
-                suggestionPopup.hide();
-            } else {
-                suggestionList.setItems(filteredItems);
-        
-                // Adjust height based on number of items (max 5 visible)
-                int visibleItems = Math.min(filteredItems.size(), 5);
-                suggestionList.setPrefHeight(visibleItems * 24 + 2); // TODO: make dynamic
-                suggestionList.getSelectionModel().selectFirst();
-                
-                // Show popup below the text field
-                if (!suggestionPopup.isShowing()) {
-                    Bounds bounds = addItem.localToScreen(addItem.getBoundsInLocal());
-                    if (bounds != null) {
-                        suggestionPopup.show(addItem, bounds.getMinX(), bounds.getMaxY());
-                    }
-                }
-            }
-        });
-
-        // Handle selection from suggestion list
-        Runnable suggestionHandler = () -> {
-            String selectedItem = suggestionList.getSelectionModel().getSelectedItem();
-            if (selectedItem != null) {
-                // Preserve quantity prefix if it exists
-                String currentText = addItem.getText().trim();
-                if (currentText.split(" ")[0].matches("\\d+")) {
-                    String quantity = currentText.split(" ")[0];
-                    addItem.setText(quantity + " " + selectedItem);
-                } else {
-                    addItem.setText(selectedItem);
-                }
-                suggestionPopup.hide();
-                addItem.requestFocus();
-                addItem.positionCaret(addItem.getText().length());
-            }
-        };
-
-        suggestionList.setOnMouseClicked(_ -> {
-            suggestionHandler.run();
-        });
+        SuggestionTextField addItem = new SuggestionTextField(getTranslation("ADD_ITEM"), allItemsList);
+        add(addItem, 0, 4);
         
         // Handle keyboard navigation
         addItem.setOnKeyPressed(event -> {
@@ -580,42 +501,6 @@ public class EquipmentPane extends GridPane {
             } else if (event.getCode() == KeyCode.ESCAPE) {
                 addItem.clear();
                 addItem.getParent().requestFocus();
-            }
-        });
-
-        suggestionList.setOnKeyPressed(event -> {
-            switch (event.getCode()) {
-                case TAB -> {
-                    suggestionHandler.run();
-                    addItem.requestFocus();
-                    suggestionList.getSelectionModel().clearSelection();
-                }
-                case ESCAPE -> {
-                    suggestionPopup.hide();
-                    addItem.requestFocus();
-                }
-                case ENTER -> {
-                    String itemName = addItem.getText().trim();
-                    if (itemName.split(" ")[0].matches("\\d+")) {
-                        itemName = itemName.split(" ")[0] + " " + getOriginal(itemName.substring(itemName.indexOf(" ") + 1));
-                    } else {
-                        itemName = getOriginal(itemName);
-                    }
-                    if (!itemName.isEmpty()) {
-                        character.addItem(itemName);
-                        addItem.clear();
-                    }
-                }
-                default -> {
-                }
-            }
-        });
-
-        // Hide popup when text field loses focus (unless clicking on suggestion list)
-        addItem.focusedProperty().addListener((_, _, isNowFocused) -> {
-            if (!isNowFocused && !suggestionList.isFocused()) {
-                suggestionPopup.hide();
-                FrozenTooltipManager.isFrozen().set(false);
             }
         });
     }

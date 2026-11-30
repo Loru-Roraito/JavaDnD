@@ -1,5 +1,7 @@
 package com.dnd.utils.items;
 
+import java.util.Arrays;
+
 import com.dnd.backend.SpellManager;
 import com.dnd.utils.observables.ObservableString;
 
@@ -62,20 +64,11 @@ public class Spell implements MyItems<Spell> {
     }
 
     public Boolean equals(Spell other) {
-        Boolean found = false;
-        for (String otherFocus : other.focus) {
-            for (String thisFocus : focus) {
-                if (!thisFocus.equals(otherFocus)) {
-                    found = true;
-                    break;
-                }
-            }
-        }
         return name.get().equals(other.name.get())
             && prepare.equals(other.prepare)
             && ability == other.ability
             && limited.equals(other.limited)
-            && !found;
+            && Arrays.equals(focus, other.focus);
     }
 
     public String getNominative() {

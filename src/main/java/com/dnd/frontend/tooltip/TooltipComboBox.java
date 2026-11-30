@@ -1,5 +1,9 @@
 package com.dnd.frontend.tooltip;
 
+import java.text.Collator;
+import java.util.Locale;
+import java.util.regex.Pattern;
+
 import com.dnd.frontend.language.DefinitionManager;
 import com.dnd.frontend.language.TranslationManager;
 
@@ -43,6 +47,14 @@ public class TooltipComboBox extends ComboBox<String> {
         this(items, mainTabPane, forbiddenItems, true);
     }
 
+    private static final Pattern NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?");
+    private static int randomFirst(String a, String b) {
+        boolean ra = a.equals("RANDOM");
+        boolean rb = b.equals("RANDOM");
+        if (ra == rb) return 0;
+        return ra ? -1 : 1;
+    }
+
     public TooltipComboBox(ObservableList<String> items, TabPane mainTabPane, ObservableList<String> forbiddenItems, boolean sort) {
         super(FXCollections.observableArrayList());
         this.mainTabPane = mainTabPane;
@@ -54,25 +66,20 @@ public class TooltipComboBox extends ComboBox<String> {
         SortedList<String> sortedItems = new SortedList<>(combinedItems);
         setItems(sortedItems);
         if (sort) {
+            Collator collator = Collator.getInstance(Locale.forLanguageTag(TranslationManager.getLang()));
             sortedItems.setComparator((s1, s2) -> {
-                // RANDOM always first
-                if (s1.equals("RANDOM")) return -1;
-                if (s2.equals("RANDOM")) return 1;
-                
-                // Both are special or both are regular -> alphabetical
-                if (s1.matches("-?\\d+(\\.\\d+)?") && s2.matches("-?\\d+(\\.\\d+)?")) {
-                    double num1 = Double.parseDouble(s1);
-                    double num2 = Double.parseDouble(s2);
-                    return Double.compare(num1, num2);
-                }
-                return s1.compareTo(s2);
+                int random = randomFirst(s1, s2);
+                if (random != 0 || s1.equals("RANDOM")) return random;
+
+                boolean n1 = NUMBER.matcher(s1).matches();
+                boolean n2 = NUMBER.matcher(s2).matches();
+                if (n1 && n2) return Double.compare(Double.parseDouble(s1), Double.parseDouble(s2));
+                if (n1 != n2) return n1 ? -1 : 1; // numbers before text
+
+                return collator.compare(getTranslation(s1), getTranslation(s2));
             });
         } else {
-            sortedItems.setComparator((s1, s2) -> {
-                // RANDOM always first
-                if (s1.equals("RANDOM")) return -1;
-                return 1;
-            });
+            sortedItems.setComparator(TooltipComboBox::randomFirst);
         }
     
         this.setConverter(new StringConverter<>() {
@@ -249,7 +256,7 @@ public class TooltipComboBox extends ComboBox<String> {
         double maxWidth = this.getWidth(); // at minimum, match the ComboBox width
         javafx.scene.text.Font font = javafx.scene.text.Font.getDefault();
         for (String item : getItems()) {
-            javafx.scene.text.Text text = new javafx.scene.text.Text(item);
+            javafx.scene.text.Text text = new javafx.scene.text.Text(getTranslation(item));
             text.setFont(font);
             double textWidth = text.getLayoutBounds().getWidth() + 30; // padding + scrollbar
             if (textWidth > maxWidth) {
