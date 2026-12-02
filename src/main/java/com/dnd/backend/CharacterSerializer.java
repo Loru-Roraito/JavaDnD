@@ -8,7 +8,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 
 import com.dnd.frontend.language.TranslationManager;
 import com.dnd.utils.items.Item;
@@ -53,7 +52,6 @@ public class CharacterSerializer {
         public String healthMethod;
         public String finesseAbility;
         public String userDescription;
-        public Map<String, String> portrait; // null in files written before portraits existed
         public int health;
         public int customizedHealth;
         public int temporaryHP;
@@ -216,7 +214,6 @@ public class CharacterSerializer {
         data.healthMethod = character.getHealthMethod().get();
         data.finesseAbility = character.getFinesseAbility().get();
         data.userDescription = character.getUserDescription().get();
-        data.portrait = character.getPortrait().toMap();
         data.health = character.getHealth().get();
         data.customizedHealth = character.getCustomizedHealth().get();
         data.temporaryHP = character.getTemporaryHP().get();
@@ -364,7 +361,6 @@ public class CharacterSerializer {
         character.getName().set(orDefault(data.name, ""));
         character.getFinesseAbility().set(orDefault(data.finesseAbility, "BEST_ONE"));
         character.getUserDescription().set(orDefault(data.userDescription, ""));
-        character.getPortrait().setAll(data.portrait);
 
         // 2. Ability scores (the generation method resets the bases, so it goes first)
         character.getGenerationMethod().set(orDefault(data.generationMethod, "CUSTOM"));
