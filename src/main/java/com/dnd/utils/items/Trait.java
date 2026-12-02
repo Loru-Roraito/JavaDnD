@@ -42,8 +42,9 @@ public class Trait implements MyItems<Trait> {
         return name;
     }
 
-    public Boolean equals(Trait other) {
-        return this.name.get().equals(other.name.get()) && this.level.get().equals(other.level.get());
+    /** Same trait at the same level. Not equals(): the level is mutable, so it would make a poor hashCode. */
+    public boolean isSameAs(Trait other) {
+        return name.get().equals(other.name.get()) && level.get().equals(other.level.get());
     }
 
     public Trait(GameCharacter character, String name) {
@@ -55,8 +56,8 @@ public class Trait implements MyItems<Trait> {
         name = new ObservableString(nominative);
         this.level = level;
         
-        int[] charges = getTraitInts(new String[] {nominative, "charges"});
-        String chargeAbility = getTraitString(new String[] {nominative, "chargeAbility"});
+        int[] charges = getTraitInts(nominative, "charges");
+        String chargeAbility = getTraitString(nominative, "chargeAbility");
         if (charges.length != 0) {
             charge = new ObservableInteger(charges[level.get()]);
             chargesLeft = new ObservableInteger(charge.get());
@@ -69,45 +70,51 @@ public class Trait implements MyItems<Trait> {
         } else if (!chargeAbility.equals("")) {
             charge = character.getAbilityModifier(GameCharacter.getAbilityIndex(chargeAbility));
             chargesLeft = new ObservableInteger(charge.get());
-            charge.addListener((newVal) -> {
+            subscriptions.add(charge.addListener((newVal) -> {
                 if (chargesLeft.get() > newVal) {
                     chargesLeft.set(newVal);
                 }
-            });
+            }));
         } else {
             charge = new ObservableInteger(-1);
             chargesLeft = new ObservableInteger(-1);
         }
 
-        int[] damages = getTraitInts(new String[] {nominative, "damages"});
+        int[] damages = getTraitInts(nominative, "damages");
         if (damages.length != 0) {
             damage = new ObservableInteger(damages[level.get()]);
-            level.addListener((newVal) -> damage.set(damages[newVal]));
+            subscriptions.add(level.addListener((newVal) -> damage.set(damages[newVal])));
         } else {
             damage = new ObservableInteger(0);
         }
 
-        int shortRest = getTraitInt(new String[] {nominative, "short_rest"});
-        int longRest = getTraitInt(new String[] {nominative, "long_rest"});
+        int shortRest = getTraitInt(nominative, "short_rest");
+        int longRest = getTraitInt(nominative, "long_rest");
 
-        character.isShortResting().addListener(isResting -> {
-            if (isResting && shortRest != 0 && chargesLeft.get() < charge.get()) {
-                if (shortRest == -1) {
-                    chargesLeft.set(charge.get());
-                } else {
-                    chargesLeft.set(Math.min(chargesLeft.get() + shortRest, charge.get()));
-                }
+        subscriptions.add(character.isShortResting().addListener(isResting -> {
+            if (isResting) {
+                recover(shortRest);
             }
-        });
-        character.isLongResting().addListener(isResting -> {
-            if (isResting && longRest != 0 && chargesLeft.get() < charge.get()) {
-                if (longRest == -1) {
-                    chargesLeft.set(charge.get());
-                } else {
-                    chargesLeft.set(Math.min(chargesLeft.get() + longRest, charge.get()));
-                }
+        }));
+        subscriptions.add(character.isLongResting().addListener(isResting -> {
+            if (isResting) {
+                recover(longRest);
             }
-        });
+        }));
+    }
+
+    /** Restores charges after a rest. -1 means "all of them", 0 means "none". */
+    private void recover(int amount) {
+        if (amount == 0 || chargesLeft.get() >= charge.get()) {
+            return;
+        }
+        chargesLeft.set(amount == -1 ? charge.get() : Math.min(chargesLeft.get() + amount, charge.get()));
+    }
+
+    /** Stops listening to the character. Call when the trait is dropped. */
+    public void dispose() {
+        subscriptions.forEach(Runnable::run);
+        subscriptions.clear();
     }
 
     public ObservableInteger getChargesLeft() {
@@ -130,15 +137,15 @@ public class Trait implements MyItems<Trait> {
         return level;
     }
 
-    private String getTraitString(String[] key) {
+    private String getTraitString(String... key) {
         return TraitManager.getInstance().getString(key);
     }
 
-    private int getTraitInt(String[] key) {
+    private int getTraitInt(String... key) {
         return TraitManager.getInstance().getInt(key);
     }
 
-    private int[] getTraitInts(String[] key) {
+    private int[] getTraitInts(String... key) {
         return TraitManager.getInstance().getInts(key);
     }
 }

@@ -3,6 +3,7 @@ package com.dnd.frontend.tabs;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.dnd.backend.GameCharacter;
 import com.dnd.frontend.DieToast;
 import com.dnd.frontend.ViewModel;
 import com.dnd.frontend.language.TranslationManager;
@@ -232,13 +233,23 @@ public class InfoTab extends Tab {
         return TranslationManager.getTranslation(key);
     }
 
-    public int throwDie(int times, int size, int bonus, Boolean advantage, Boolean disadvantage, Boolean failState, int ability) {
+    public int throwDie(int times, int size, int bonus, boolean advantage, boolean disadvantage, boolean failState, int ability) {
         return throwDie(times, size, bonus, advantage, disadvantage, ability);
     }
 
-    // Method to update the die result
-    public int throwDie(int times, int size, int bonus, Boolean advantage, Boolean disadvantage, int ability) {
-        int result = ThrowManager.getInstance().throwDice(times, size, bonus, advantage, disadvantage, ability, character.getBackend(), systemPane);
+    /** Rolls and shows the result. ability is the ability index the roll uses, or -1. */
+    public int throwDie(int times, int size, int bonus, boolean advantage, boolean disadvantage, int ability) {
+        ThrowManager dice = ThrowManager.getInstance();
+        int result;
+        if (size == 20 && times == 1) {
+            // d20 test: exhaustion, armor without proficiency and the advantage override apply
+            boolean armorPenalty = (ability == GameCharacter.STR || ability == GameCharacter.DEX)
+                && !character.hasArmorProficiency().get();
+            result = dice.rollD20Test(bonus, advantage, disadvantage || armorPenalty,
+                character.getExhaustion().get(), systemPane.getAdvantage());
+        } else {
+            result = dice.throwDice(times, size, bonus, advantage, disadvantage);
+        }
         DieToast.show(String.valueOf(result), stage, 2000);
         return result;
     }

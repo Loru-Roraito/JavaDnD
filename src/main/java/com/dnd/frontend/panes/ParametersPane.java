@@ -44,7 +44,7 @@ public class ParametersPane extends GridPane {
         
         // Populate the class list and translation map
         ObservableList<String> genders = FXCollections.observableArrayList();
-        for (String genderKey : getStrings(new String[] {"genders"})) {
+        for (String genderKey : getStrings("genders")) {
             genders.add(getTranslation(genderKey));
         }
         genders.add(0, getTranslation("RANDOM"));
@@ -64,7 +64,7 @@ public class ParametersPane extends GridPane {
 
         // Populate the class list and translation map
         ObservableList<String> species = FXCollections.observableArrayList();
-        species.addAll(getStrings(new String[] {"species"}));
+        species.addAll(getStrings("species"));
         species.add(0, "RANDOM");
 
         TooltipComboBox speciesComboBox = new TooltipComboBox(species, mainTabPane);
@@ -133,7 +133,7 @@ public class ParametersPane extends GridPane {
         
         // Create the second ComboBox (subclass selection)
         ObservableList<String> backgrounds = FXCollections.observableArrayList();
-        backgrounds.addAll(getStrings(new String[] {"backgrounds"}));
+        backgrounds.addAll(getStrings("backgrounds"));
         backgrounds.add(0, "RANDOM");
 
         TooltipComboBox backgroundComboBox = new TooltipComboBox(backgrounds, mainTabPane);
@@ -149,7 +149,7 @@ public class ParametersPane extends GridPane {
 
         // Populate the class list and translation map
         ObservableList<String> alignments = FXCollections.observableArrayList();
-        for (String alignmentKey : getStrings(new String[] {"alignments"})) {
+        for (String alignmentKey : getStrings("alignments")) {
             alignments.add(getTranslation(alignmentKey));
         }
 
@@ -266,7 +266,7 @@ public class ParametersPane extends GridPane {
         return TranslationManager.getTranslation(key);
     }
 
-    private String[] getStrings(String[] key) {
+    private String[] getStrings(String... key) {
         return GroupManager.getInstance().getStrings(key);
     } 
 }

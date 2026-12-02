@@ -6,6 +6,7 @@ import java.util.List;
 
 import com.dnd.backend.GroupManager;
 import com.dnd.backend.ItemManager;
+import com.dnd.frontend.NumericFields;
 import com.dnd.frontend.ViewModel;
 import com.dnd.frontend.language.TranslationManager;
 import com.dnd.frontend.tooltip.SuggestionTextField;
@@ -20,7 +21,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
-import javafx.scene.input.KeyCode;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -44,69 +44,20 @@ public class EquipmentPane extends GridPane {
         // TODO: dynamic
         int width = 40;
 
-        TooltipLabel copperLabel = new TooltipLabel(getTranslation("COPPER") + ":", getTranslation("COPPER"), mainTabPane);
-        TextField copperField = new TextField();
-        copperField.textProperty().addListener((_, oldValue, newValue) -> {
-            if (!newValue.matches("\\d*")) { // Allow only digits
-                copperField.setText(oldValue); // Revert to the old value if invalid input is detected
-            }
-        });
-        copperField.textProperty().bindBidirectional(character.getMoneyShown(0));
-        copperField.setPrefWidth(width);
-        moneyPane.add(copperLabel, 0, 0);
-        moneyPane.add(copperField, 1, 0);
-
-        TooltipLabel silverLabel = new TooltipLabel(getTranslation("SILVER") + ":", getTranslation("SILVER"), mainTabPane);
-        TextField silverField = new TextField();
-        silverField.textProperty().addListener((_, oldValue, newValue) -> {
-            if (!newValue.matches("\\d*")) { // Allow only digits
-                silverField.setText(oldValue); // Revert to the old value if invalid input is detected
-            }
-        });
-        silverField.textProperty().bindBidirectional(character.getMoneyShown(1));
-        silverField.setPrefWidth(width);
-        moneyPane.add(silverLabel, 2, 0);
-        moneyPane.add(silverField, 3, 0);
-
-        TooltipLabel electrumLabel = new TooltipLabel(getTranslation("ELECTRUM") + ":", getTranslation("ELECTRUM"), mainTabPane);
-        TextField electrumField = new TextField();
-        electrumField.textProperty().addListener((_, oldValue, newValue) -> {
-            if (!newValue.matches("\\d*")) { // Allow only digits
-                electrumField.setText(oldValue); // Revert to the old value if invalid input is detected
-            }
-        });
-        electrumField.textProperty().bindBidirectional(character.getMoneyShown(2));
-        electrumField.setPrefWidth(width);
-        moneyPane.add(electrumLabel, 4, 0);
-        moneyPane.add(electrumField, 5, 0);
-
-        TooltipLabel goldLabel = new TooltipLabel(getTranslation("GOLD") + ":", getTranslation("GOLD"), mainTabPane);
-        TextField goldField = new TextField();
-        goldField.textProperty().addListener((_, oldValue, newValue) -> {
-            if (!newValue.matches("\\d*")) { // Allow only digits
-                goldField.setText(oldValue); // Revert to the old value if invalid input is detected
-            }
-        });
-        goldField.textProperty().bindBidirectional(character.getMoneyShown(3));
-        goldField.setPrefWidth(width);
-        moneyPane.add(goldLabel, 6, 0);
-        moneyPane.add(goldField, 7, 0);
-
-        TooltipLabel platinumLabel = new TooltipLabel(getTranslation("PLATINUM") + ":", getTranslation("PLATINUM"), mainTabPane);
-        TextField platinumField = new TextField();
-        platinumField.textProperty().addListener((_, oldValue, newValue) -> {
-            if (!newValue.matches("\\d*")) { // Allow only digits
-                platinumField.setText(oldValue); // Revert to the old value if invalid input is detected
-            }
-        });
-        platinumField.textProperty().bindBidirectional(character.getMoneyShown(4));
-        platinumField.setPrefWidth(width);
-        moneyPane.add(platinumLabel, 8, 0);
-        moneyPane.add(platinumField, 9, 0);
+        String[] coins = {"COPPER", "SILVER", "ELECTRUM", "GOLD", "PLATINUM"}; // same order as the character's money
+        for (int i = 0; i < coins.length; i++) {
+            TooltipLabel coinLabel = new TooltipLabel(getTranslation(coins[i]) + ":", getTranslation(coins[i]), mainTabPane);
+            TextField coinField = new TextField();
+            coinField.setTextFormatter(NumericFields.digits());
+            coinField.textProperty().bindBidirectional(character.getMoneyShown(i));
+            coinField.setPrefWidth(width);
+            moneyPane.add(coinLabel, i * 2, 0);
+            moneyPane.add(coinField, i * 2 + 1, 0);
+        }
 
         add(moneyPane, 0, 0, character.getClassEquipments().length, 1);
 
-        sets = getStrings(new String[] {"sets"});
+        sets = getStrings("sets");
 
         ObservableList<String> backgroundEquipments = FXCollections.observableArrayList();
         backgroundEquipments.add(getTranslation("RANDOM"));
@@ -141,7 +92,7 @@ public class EquipmentPane extends GridPane {
                     backgroundEquipments.add("RANDOM");
                 }
                 textBackground = getTranslation("EQUIPMENT_OF") + " " + getTranslation(currentBackground);
-                goldBackground = String.valueOf(getInt(new String[] {"backgrounds", currentBackground, "gold"})) + " " + getTranslation("GOLD");
+                goldBackground = String.valueOf(getInt("backgrounds", currentBackground, "gold")) + " " + getTranslation("GOLD");
                 backgroundEquipments.add(textBackground);
                 backgroundEquipments.add(goldBackground);
             }
@@ -170,10 +121,10 @@ public class EquipmentPane extends GridPane {
                     String background = character.getBackground().get();
                     character.getBackgroundEquipment(0).set(background);
                     
-                    String[] equips = getStrings(new String[] {"backgrounds", background, "equipment"});
+                    String[] equips = getStrings("backgrounds", background, "equipment");
                     for (String equip : equips) {
                         if (Arrays.asList(sets).contains(equip)) {
-                            String[] set = getTranslations(getStrings(new String[] {"sets", equip}));
+                            String[] set = getTranslations(getStrings("sets", equip));
                             ObservableList<String> items = FXCollections.observableArrayList(set);
                             items.add(0, getTranslation("RANDOM"));
                             TooltipComboBox comboBox = new TooltipComboBox(items, mainTabPane);
@@ -231,7 +182,7 @@ public class EquipmentPane extends GridPane {
                     classEquipments.add(getTranslation("RANDOM"));
                 }
                 textClass = getTranslation("EQUIPMENT_OF") + " " + getTranslation(currentClass);
-                goldClass = String.valueOf(getInt(new String[] {"classes", currentClass, "gold"})) + " " + getTranslation("GOLD");
+                goldClass = String.valueOf(getInt("classes", currentClass, "gold")) + " " + getTranslation("GOLD");
                 classEquipments.add(textClass);
                 classEquipments.add(goldClass);
             }
@@ -260,10 +211,10 @@ public class EquipmentPane extends GridPane {
                     String classe = character.getClasse(0).get();
                     character.getClassEquipment(0).set(character.getClasse(0).get());
 
-                    String[] equips = getStrings(new String[] {"classes", classe, "equipment"});
+                    String[] equips = getStrings("classes", classe, "equipment");
                     for (String equip : equips) {
                         if (Arrays.asList(sets).contains(equip)) {
-                            String[] set = getTranslations(getStrings(new String[] {"sets", equip}));
+                            String[] set = getTranslations(getStrings("sets", equip));
                             ObservableList<String> items = FXCollections.observableArrayList(set);
                             items.add(0, getTranslation("RANDOM"));
                             TooltipComboBox comboBox = new TooltipComboBox(items, mainTabPane);
@@ -485,24 +436,7 @@ public class EquipmentPane extends GridPane {
         SuggestionTextField addItem = new SuggestionTextField(getTranslation("ADD_ITEM"), allItemsList);
         add(addItem, 0, 4);
         
-        // Handle keyboard navigation
-        addItem.setOnKeyPressed(event -> {
-            if (event.getCode() == KeyCode.ENTER) {
-                String itemName = addItem.getText().trim();
-                if (itemName.split(" ")[0].matches("\\d+")) {
-                    itemName = itemName.split(" ")[0] + " " + getOriginal(itemName.substring(itemName.indexOf(" ") + 1));
-                } else {
-                    itemName = getOriginal(itemName);
-                }
-                if (!itemName.isEmpty()) {
-                    character.addItem(itemName);
-                    addItem.clear();
-                }
-            } else if (event.getCode() == KeyCode.ESCAPE) {
-                addItem.clear();
-                addItem.getParent().requestFocus();
-            }
-        });
+        addItem.setOnSubmit(character::addItem);
     }
 
     private String[] getAllItems() {
@@ -517,15 +451,11 @@ public class EquipmentPane extends GridPane {
         return TranslationManager.getTranslations(key);
     }
 
-    private String getOriginal(String key) {
-        return TranslationManager.getOriginal(key);
-    }
-
-    private int getInt(String[] key) {
+    private int getInt(String... key) {
         return GroupManager.getInstance().getInt(key);
     }
 
-    private String[] getStrings(String[] key) {
+    private String[] getStrings(String... key) {
         return GroupManager.getInstance().getStrings(key);
     }
 }

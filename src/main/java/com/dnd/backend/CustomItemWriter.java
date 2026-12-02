@@ -1,30 +1,19 @@
 package com.dnd.backend;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.io.Reader;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Properties;
 
 import com.dnd.frontend.language.TranslationManager;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
 // TODO: Done with AI, need to redo by hand
 
 public final class CustomItemWriter {
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-
     public static String upsertItem(
         String itemName,
         int weight,
@@ -111,31 +100,26 @@ public final class CustomItemWriter {
         String cleanDescription = builder.getDescription() == null ? "" : builder.getDescription().trim();
         String normalizedCostUnit = normalizeUnit(builder.getCurrency());
 
-        for (Path customDir : getCustomDirectories()) {
-            Files.createDirectories(customDir);
+        Path customDir = CustomContentFiles.customDirectory();
 
-            upsertItemJsonFromBuilder(customDir.resolve("items.json"), key, builder, normalizedCostUnit);
-            for (String language : getStrings(new String[] {"languages"})) {
-                String lan = getString(new String[] {"languages", language});
-                upsertProperty(customDir.resolve("translations_" + lan + ".properties"), key, cleanName);
-                upsertProperty(customDir.resolve("itemDescriptions_" + lan + ".properties"), key, cleanDescription);
-            }
+        upsertItemJsonFromBuilder(customDir.resolve("items.json"), key, builder, normalizedCostUnit);
+        for (String language : GroupManager.getInstance().getStrings("languages")) {
+            String lan = GroupManager.getInstance().getString("languages", language);
+            CustomContentFiles.upsertProperty(customDir.resolve("translations_" + lan + ".properties"), key, cleanName);
+            CustomContentFiles.upsertProperty(customDir.resolve("itemDescriptions_" + lan + ".properties"), key, cleanDescription);
         }
 
         return key;
     }
 
     public static List<String> getCustomItemKeys() throws IOException {
-        Path customDir = getPrimaryCustomDirectory();
+        Path customDir = CustomContentFiles.customDirectory();
         Path jsonPath = customDir.resolve("items.json");
         if (!Files.exists(jsonPath)) {
             return new ArrayList<>();
         }
 
-        JsonObject root;
-        try (Reader reader = Files.newBufferedReader(jsonPath, StandardCharsets.UTF_8)) {
-            root = JsonParser.parseReader(reader).getAsJsonObject();
-        }
+        JsonObject root = CustomContentFiles.readJson(jsonPath);
 
         List<String> keys = new ArrayList<>();
         for (String key : root.keySet()) {
@@ -151,16 +135,13 @@ public final class CustomItemWriter {
         }
 
         String cleanKey = key.trim();
-        Path customDir = getPrimaryCustomDirectory();
+        Path customDir = CustomContentFiles.customDirectory();
         Path jsonPath = customDir.resolve("items.json");
         if (!Files.exists(jsonPath)) {
             return null;
         }
 
-        JsonObject root;
-        try (Reader reader = Files.newBufferedReader(jsonPath, StandardCharsets.UTF_8)) {
-            root = JsonParser.parseReader(reader).getAsJsonObject();
-        }
+        JsonObject root = CustomContentFiles.readJson(jsonPath);
 
         if (!root.has(cleanKey)) {
             return null;
@@ -173,8 +154,8 @@ public final class CustomItemWriter {
         String type = item.has("type") ? item.get("type").getAsString() : "ITEM";
 
         String lan = TranslationManager.getLang();
-        String name = getPropertyValue(customDir.resolve("translations_" + lan + ".properties"), cleanKey, cleanKey);
-        String description = getPropertyValue(customDir.resolve("itemDescriptions_" + lan + ".properties"), cleanKey, "");
+        String name = CustomContentFiles.getProperty(customDir.resolve("translations_" + lan + ".properties"), cleanKey, cleanKey);
+        String description = CustomContentFiles.getProperty(customDir.resolve("itemDescriptions_" + lan + ".properties"), cleanKey, "");
 
         int hits = item.has("hits") ? item.get("hits").getAsInt() : 0;
         int damage = item.has("damage") ? item.get("damage").getAsInt() : 0;
@@ -227,41 +208,13 @@ public final class CustomItemWriter {
 
         String cleanKey = key.trim();
 
-        for (Path customDir : getCustomDirectories()) {
-            Files.createDirectories(customDir);
-            removeItemFromJson(customDir.resolve("items.json"), cleanKey);
-            for (String language : getStrings(new String[] {"languages"})) {
-                String lan = getString(new String[] {"languages", language});
-                removeProperty(customDir.resolve("translations_" + lan + ".properties"), cleanKey);
-                removeProperty(customDir.resolve("itemDescriptions_" + lan + ".properties"), cleanKey);
-            }
+        Path customDir = CustomContentFiles.customDirectory();
+        removeItemFromJson(customDir.resolve("items.json"), cleanKey);
+        for (String language : GroupManager.getInstance().getStrings("languages")) {
+            String lan = GroupManager.getInstance().getString("languages", language);
+            CustomContentFiles.removeProperty(customDir.resolve("translations_" + lan + ".properties"), cleanKey);
+            CustomContentFiles.removeProperty(customDir.resolve("itemDescriptions_" + lan + ".properties"), cleanKey);
         }
-    }
-
-    private static String[] getStrings (String[] key) {
-        return GroupManager.getInstance().getStrings(key);
-    }
-
-    private static String getString (String[] key) {
-        return GroupManager.getInstance().getString(key);
-    }
-
-    private static List<Path> getCustomDirectories() {
-        Path baseDir = Path.of(System.getProperty("user.dir"));
-        List<Path> directories = new ArrayList<>();
-        directories.add(baseDir.resolve("src").resolve("main").resolve("resources").resolve("custom"));
-
-        Path targetClassesCustom = baseDir.resolve("target").resolve("classes").resolve("custom");
-        if (Files.exists(targetClassesCustom.getParent())) {
-            directories.add(targetClassesCustom);
-        }
-        return directories;
-    }
-
-    private static Path getPrimaryCustomDirectory() throws IOException {
-        Path directory = getCustomDirectories().get(0);
-        Files.createDirectories(directory);
-        return directory;
     }
 
     private static void upsertItemJsonFromBuilder(
@@ -270,14 +223,7 @@ public final class CustomItemWriter {
         ItemBuilder builder,
         String normalizedCostUnit
     ) throws IOException {
-        JsonObject root;
-        if (Files.exists(jsonPath)) {
-            try (Reader reader = Files.newBufferedReader(jsonPath, StandardCharsets.UTF_8)) {
-                root = JsonParser.parseReader(reader).getAsJsonObject();
-            }
-        } else {
-            root = new JsonObject();
-        }
+        JsonObject root = CustomContentFiles.readJson(jsonPath);
 
         JsonObject item = new JsonObject();
         item.addProperty("type", builder.getType());
@@ -322,9 +268,7 @@ public final class CustomItemWriter {
 
         root.add(key, item);
 
-        try (Writer writer = Files.newBufferedWriter(jsonPath, StandardCharsets.UTF_8)) {
-            GSON.toJson(root, writer);
-        }
+        CustomContentFiles.writeJson(jsonPath, root);
     }
 
     private static void addStringArray(JsonObject obj, String key, String[] values) {
@@ -349,77 +293,19 @@ public final class CustomItemWriter {
         return values.toArray(String[]::new);
     }
 
-    private static void upsertProperty(Path propertiesPath, String key, String value) throws IOException {
-        Properties properties = new Properties();
-
-        if (Files.exists(propertiesPath)) {
-            try (InputStream input = Files.newInputStream(propertiesPath);
-                Reader reader = new java.io.InputStreamReader(input, StandardCharsets.UTF_8)) {
-                properties.load(reader);
-            }
-        }
-
-        properties.setProperty(key, value);
-
-        try (OutputStream output = Files.newOutputStream(propertiesPath);
-            Writer writer = new java.io.OutputStreamWriter(output, StandardCharsets.UTF_8)) {
-            properties.store(writer, null);
-        }
-    }
-
     private static void removeItemFromJson(Path jsonPath, String key) throws IOException {
         if (!Files.exists(jsonPath)) {
             return;
         }
 
-        JsonObject root;
-        try (Reader reader = Files.newBufferedReader(jsonPath, StandardCharsets.UTF_8)) {
-            root = JsonParser.parseReader(reader).getAsJsonObject();
-        }
+        JsonObject root = CustomContentFiles.readJson(jsonPath);
 
         if (!root.has(key)) {
             return;
         }
 
         root.remove(key);
-        try (Writer writer = Files.newBufferedWriter(jsonPath, StandardCharsets.UTF_8)) {
-            GSON.toJson(root, writer);
-        }
-    }
-
-    private static void removeProperty(Path propertiesPath, String key) throws IOException {
-        if (!Files.exists(propertiesPath)) {
-            return;
-        }
-
-        Properties properties = new Properties();
-        try (InputStream input = Files.newInputStream(propertiesPath);
-            Reader reader = new java.io.InputStreamReader(input, StandardCharsets.UTF_8)) {
-            properties.load(reader);
-        }
-
-        Object previous = properties.remove(key);
-        if (previous == null) {
-            return;
-        }
-
-        try (OutputStream output = Files.newOutputStream(propertiesPath);
-            Writer writer = new java.io.OutputStreamWriter(output, StandardCharsets.UTF_8)) {
-            properties.store(writer, null);
-        }
-    }
-
-    private static String getPropertyValue(Path propertiesPath, String key, String defaultValue) throws IOException {
-        if (!Files.exists(propertiesPath)) {
-            return defaultValue;
-        }
-
-        Properties properties = new Properties();
-        try (InputStream input = Files.newInputStream(propertiesPath);
-            Reader reader = new java.io.InputStreamReader(input, StandardCharsets.UTF_8)) {
-            properties.load(reader);
-        }
-        return properties.getProperty(key, defaultValue);
+        CustomContentFiles.writeJson(jsonPath, root);
     }
 
     private static String toItemKey(String itemName) {

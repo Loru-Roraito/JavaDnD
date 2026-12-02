@@ -8,14 +8,15 @@ import com.dnd.backend.CustomItemWriter;
 import com.dnd.backend.CustomBackgroundWriter;
 import com.dnd.backend.GroupManager;
 import com.dnd.backend.ItemManager;
+import com.dnd.frontend.NumericFields;
 import com.dnd.frontend.ViewModel;
 import com.dnd.frontend.language.TranslationManager;
 import com.dnd.frontend.tooltip.SuggestionTextField;
 import com.dnd.frontend.tooltip.TooltipComboBox;
 import com.dnd.frontend.tooltip.TooltipLabel;
 import com.dnd.frontend.tooltip.TooltipListView;
+import com.dnd.utils.items.ItemEntry;
 import com.dnd.utils.observables.CustomObservableList;
-import com.dnd.utils.Numbers;
 
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
@@ -33,7 +34,6 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.control.TitledPane;
-import javafx.scene.input.KeyCode;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
@@ -108,14 +108,7 @@ public class ExtraTab extends Tab{
 
         TooltipLabel hpLabel = new TooltipLabel(getTranslation("HIT_POINTS_BONUS") + ": ", getTranslation("HIT_POINTS_BONUS"), mainTabPane);
         TextField hpField = new TextField();
-        hpField.setTextFormatter(new TextFormatter<>(c ->
-            c.getControlNewText().matches("\\d{0,4}") ? c : null));
-        hpField.textProperty().addListener((_, _, v) -> character.getCustomHealth().set(Numbers.parseIntOr(v, 0)));
-
-        character.getCustomHealth().addListener(newVal -> {
-            hpField.setText(String.valueOf(newVal));
-        });
-        hpField.setText(String.valueOf(character.getCustomHealth().get()));
+        NumericFields.bind(hpField, character.getCustomHealth(), 4);
 
         HBox hpBox = new HBox(5);
         hpBox.getChildren().add(hpLabel);
@@ -124,28 +117,7 @@ public class ExtraTab extends Tab{
 
         TooltipLabel customArmorClassLabel = new TooltipLabel(getTranslation("ARMOR_CLASS") + ": ", getTranslation("ARMOR_CLASS"), mainTabPane);
         TextField customArmorClassField = new TextField();
-        customArmorClassField.setTextFormatter(new TextFormatter<>(change -> {
-            String newText = change.getControlNewText();
-            if (newText.matches("^\\d*$")) {
-                return change;
-            }
-            return null;
-        }));
-
-        customArmorClassField.textProperty().addListener((_, oldValue, newValue) -> {
-            if (!newValue.matches("\\d*")) { // Allow only digits
-                customArmorClassField.setText(oldValue); // Revert to the old value if invalid input is detected
-            }
-            if (!newValue.isEmpty()) {
-                character.getCustomAC().set(Integer.parseInt(newValue));
-            } else {
-                character.getCustomAC().set(0);
-            }
-        });
-        character.getCustomAC().addListener(newVal -> {
-            customArmorClassField.setText(String.valueOf(newVal));
-        });
-        customArmorClassField.setText(String.valueOf(character.getCustomAC().get()));
+        NumericFields.bind(customArmorClassField, character.getCustomAC(), 2);
 
         HBox customArmorClassBox = new HBox(5);
         customArmorClassBox.getChildren().add(customArmorClassLabel);
@@ -192,13 +164,7 @@ public class ExtraTab extends Tab{
 
         TextField itemWeight = new TextField();
         itemWeight.setPromptText(getTranslation("ITEM_WEIGHT"));
-        itemWeight.setTextFormatter(new TextFormatter<>(change -> {
-            String newText = change.getControlNewText();
-            if (newText.matches("^\\d*$")) {
-                return change;
-            }
-            return null;
-        }));
+        itemWeight.setTextFormatter(NumericFields.digits());
         Label itemWeightUnitLabel = new Label(" lbs");
         itemWeightBox.getChildren().addAll(itemWeight, itemWeightUnitLabel);
         itemBox.getChildren().add(itemWeightBox);
@@ -207,16 +173,10 @@ public class ExtraTab extends Tab{
 
         TextField itemCost = new TextField();
         itemCost.setPromptText(getTranslation("ITEM_COST"));
-        itemCost.setTextFormatter(new TextFormatter<>(change -> {
-            String newText = change.getControlNewText();
-            if (newText.matches("^\\d*$")) {
-                return change;
-            }
-            return null;
-        }));
+        itemCost.setTextFormatter(NumericFields.digits());
 
         Label itemCostUnitLabel = new Label(" " + getTranslation("ITEM_COST_UNIT") + ": ");
-        TooltipComboBox itemCostUnit = new TooltipComboBox(FXCollections.observableArrayList(getStrings(new String[] {"money"})), mainTabPane);
+        TooltipComboBox itemCostUnit = new TooltipComboBox(FXCollections.observableArrayList(getStrings("money")), mainTabPane);
         itemCostUnit.getSelectionModel().select(2);
 
         costBox.getChildren().addAll(itemCost, itemCostUnitLabel, itemCostUnit);
@@ -226,34 +186,22 @@ public class ExtraTab extends Tab{
         itemDescription.setPromptText(getTranslation("ITEM_DESCRIPTION"));
         itemBox.getChildren().add(itemDescription);
 
-        String[] weaponMasteries = getStrings(new String[] {"weapon_masteries"});
-        String[] weaponAttributes = getStrings(new String[] {"weapon_attributes"});
-        String[] weaponProperties = getStrings(new String[] {"weapon_properties"});
-        String[] weaponTags = getStrings(new String[] {"weapon_tags"});
-        String[] armorTags = getStrings(new String[] {"armor_tags"});
+        String[] weaponMasteries = getStrings("weapon_masteries");
+        String[] weaponAttributes = getStrings("weapon_attributes");
+        String[] weaponProperties = getStrings("weapon_properties");
+        String[] weaponTags = getStrings("weapon_tags");
+        String[] armorTags = getStrings("armor_tags");
 
         VBox weaponBox = new VBox(5);
 
         HBox damageBox = new HBox(5);
         TextField hits = new TextField();
         hits.setPromptText(getTranslation("NUMBER_OF_HITS"));
-        hits.setTextFormatter(new TextFormatter<>(change -> {
-            String newText = change.getControlNewText();
-            if (newText.matches("^\\d*$")) {
-                return change;
-            }
-            return null;
-        }));
+        hits.setTextFormatter(NumericFields.digits());
         Label d = new Label(" D ");
         TextField damage = new TextField();
         damage.setPromptText(getTranslation("HIT_DAMAGE"));
-        damage.setTextFormatter(new TextFormatter<>(change -> {
-            String newText = change.getControlNewText();
-            if (newText.matches("^\\d*$")) {
-                return change;
-            }
-            return null;
-        }));
+        damage.setTextFormatter(NumericFields.digits());
         damageBox.getChildren().addAll(hits, d, damage);
         weaponBox.getChildren().add(damageBox);
 
@@ -284,22 +232,10 @@ public class ExtraTab extends Tab{
         HBox rangeBox = new HBox(5);
         TextField shortRange = new TextField();
         shortRange.setPromptText(getTranslation("SHORT_RANGE"));
-        shortRange.setTextFormatter(new TextFormatter<>(change -> {
-            String newText = change.getControlNewText();
-            if (newText.matches("^\\d*$")) {
-                return change;
-            }
-            return null;
-        }));
+        shortRange.setTextFormatter(NumericFields.digits());
         TextField longRange = new TextField();
         longRange.setPromptText(getTranslation("LONG_RANGE"));
-        longRange.setTextFormatter(new TextFormatter<>(change -> {
-            String newText = change.getControlNewText();
-            if (newText.matches("^\\d*$")) {
-                return change;
-            }
-            return null;
-        }));
+        longRange.setTextFormatter(NumericFields.digits());
         rangeBox.getChildren().addAll(shortRange, longRange);
         weaponBox.getChildren().add(rangeBox);
 
@@ -310,23 +246,11 @@ public class ExtraTab extends Tab{
         HBox versatileDamageBox = new HBox(5);
         TextField versatileHits = new TextField();
         versatileHits.setPromptText(getTranslation("NUMBER_OF_HITS"));
-        versatileHits.setTextFormatter(new TextFormatter<>(change -> {
-            String newText = change.getControlNewText();
-            if (newText.matches("^\\d*$")) {
-                return change;
-            }
-            return null;
-        }));
+        versatileHits.setTextFormatter(NumericFields.digits());
         Label vd = new Label(" D ");
         TextField versatileDamage = new TextField();
         versatileDamage.setPromptText(getTranslation("HIT_DAMAGE"));
-        versatileDamage.setTextFormatter(new TextFormatter<>(change -> {
-            String newText = change.getControlNewText();
-            if (newText.matches("^\\d*$")) {
-                return change;
-            }
-            return null;
-        }));
+        versatileDamage.setTextFormatter(NumericFields.digits());
         versatileDamageBox.getChildren().addAll(versatileHits, vd, versatileDamage);
         weaponBox.getChildren().add(versatileDamageBox);
 
@@ -366,13 +290,7 @@ public class ExtraTab extends Tab{
 
         HBox armorClassBox = new HBox(5);
         armorClass.setPromptText(getTranslation("STARTING_ARMOR_CLASS"));
-        armorClass.setTextFormatter(new TextFormatter<>(change -> {
-            String newText = change.getControlNewText();
-            if (newText.matches("^\\d*$")) {
-                return change;
-            }
-            return null;
-        }));
+        armorClass.setTextFormatter(NumericFields.digits());
         Label acLabel = new Label(getTranslation("AC") + ": ");
         armorClassBox.getChildren().addAll(acLabel, armorClass);
         armorBox.getChildren().add(armorClassBox);
@@ -383,13 +301,7 @@ public class ExtraTab extends Tab{
         dexterityMode.setValue(getTranslation("FULL_BONUS"));
         TextField dexterityLimit = new TextField();
         dexterityLimit.setPromptText(getTranslation("DEXTERITY_BONUS_LIMIT"));
-        dexterityLimit.setTextFormatter(new TextFormatter<>(change -> {
-            String newText = change.getControlNewText();
-            if (newText.matches("^\\d*$")) {
-                return change;
-            }
-            return null;
-        }));
+        dexterityLimit.setTextFormatter(NumericFields.digits());
         dexterityLimit.setVisible(false);
         dexterityLimit.setManaged(false);
         dexterityBox.getChildren().addAll(dexterityMode, dexterityLimit);
@@ -408,13 +320,7 @@ public class ExtraTab extends Tab{
         CheckBox strengthRequirement = new CheckBox(getTranslation("STRENGTH_REQUIREMENT"));
         TextField requiredStrength = new TextField();
         requiredStrength.setPromptText(getTranslation("STRENGTH_REQUIREMENT") + " ");
-        requiredStrength.setTextFormatter(new TextFormatter<>(change -> {
-            String newText = change.getControlNewText();
-            if (newText.matches("^\\d*$")) {
-                return change;
-            }
-            return null;
-        }));
+        requiredStrength.setTextFormatter(NumericFields.digits());
         requiredStrength.setVisible(false);
         requiredStrength.setManaged(false);
         strengthBox.getChildren().addAll(strengthRequirement, requiredStrength);
@@ -438,31 +344,19 @@ public class ExtraTab extends Tab{
         VBox shieldBox = new VBox(5);
         TextField shieldArmorClass = new TextField();
         shieldArmorClass.setPromptText(getTranslation("ARMOR_CLASS_BONUS"));
-        shieldArmorClass.setTextFormatter(new TextFormatter<>(change -> {
-            String newText = change.getControlNewText();
-            if (newText.matches("^\\d*$")) {
-                return change;
-            }
-            return null;
-        }));
+        shieldArmorClass.setTextFormatter(NumericFields.digits());
         shieldBox.getChildren().add(shieldArmorClass);
         shieldBox.setVisible(false);
         shieldBox.setManaged(false);
 
         VBox toolBox = new VBox(5);
-        TooltipComboBox ability = new TooltipComboBox(FXCollections.observableArrayList(getStrings(new String[] {"abilities"})), mainTabPane, false);
+        TooltipComboBox ability = new TooltipComboBox(FXCollections.observableArrayList(getStrings("abilities")), mainTabPane, false);
         ability.getSelectionModel().selectFirst();
 
         HBox utilize1 = new HBox(5);
         Label utilizeLabel1a = new Label(getTranslation("DC") + ": ");
         TextField utilizeField1a = new TextField();
-        utilizeField1a.setTextFormatter(new TextFormatter<>(change -> {
-            String newText = change.getControlNewText();
-            if (newText.matches("^\\d*$")) {
-                return change;
-            }
-            return null;
-        }));
+        utilizeField1a.setTextFormatter(NumericFields.digits());
         Label utilizeLabel1b = new Label(getTranslation("UTILIZE") + ": ");
         TextField utilizeField1b = new TextField();
         utilize1.getChildren().addAll(utilizeLabel1a, utilizeField1a, utilizeLabel1b, utilizeField1b);
@@ -470,13 +364,7 @@ public class ExtraTab extends Tab{
         HBox utilize2 = new HBox(5);
         Label utilizeLabel2a = new Label(getTranslation("DC") + ": ");
         TextField utilizeField2a = new TextField();
-        utilizeField2a.setTextFormatter(new TextFormatter<>(change -> {
-            String newText = change.getControlNewText();
-            if (newText.matches("^\\d*$")) {
-                return change;
-            }
-            return null;
-        }));
+        utilizeField2a.setTextFormatter(NumericFields.digits());
         Label utilizeLabel2b = new Label(getTranslation("UTILIZE") + ": ");
         TextField utilizeField2b = new TextField();
         utilize2.getChildren().addAll(utilizeLabel2a, utilizeField2a, utilizeLabel2b, utilizeField2b);
@@ -487,13 +375,8 @@ public class ExtraTab extends Tab{
             craftItemsBox.getChildren().clear();
             for (String item : craftItems.getList()) {
                 HBox newItemBox = new HBox(5);
-                String itemText;
-                String quantity = item.split(" ")[0];
-                if (quantity.matches("\\d+")) {
-                    itemText = quantity + " " + getTranslation(item.split(" ")[1]);
-                } else {
-                    itemText = getTranslation(item);
-                }
+                ItemEntry entry = ItemEntry.parse(item);
+                String itemText = entry.withName(getTranslation(entry.name())).toString();
                 Label itemLabel = new Label("    " + itemText);
                 Button removeButton = new Button(getTranslation("-"));
                 removeButton.setOnAction(_ -> {
@@ -509,24 +392,7 @@ public class ExtraTab extends Tab{
         ObservableList<String> allItemsList = FXCollections.observableArrayList(getTranslations(getAllItems()));
         SuggestionTextField craftItemsField = new SuggestionTextField(getTranslation("ADD_ITEM"), allItemsList);
         
-        // Handle keyboard navigation
-        craftItemsField.setOnKeyPressed(event -> {
-            if (event.getCode() == KeyCode.ENTER) {
-                String nameItem = craftItemsField.getText().trim();
-                if (nameItem.split(" ")[0].matches("\\d+")) {
-                    nameItem = nameItem.split(" ")[0] + " " + getOriginal(nameItem.substring(nameItem.indexOf(" ") + 1));
-                } else {
-                    nameItem = getOriginal(nameItem);
-                }
-                if (!nameItem.isEmpty()) {
-                    craftItems.add(nameItem);
-                    craftItemsField.clear();
-                }
-            } else if (event.getCode() == KeyCode.ESCAPE) {
-                craftItemsField.clear();
-                craftItemsField.getParent().requestFocus();
-            }
-        });
+        craftItemsField.setOnSubmit(craftItems::add);
 
         toolBox.getChildren().addAll(ability, utilize1, utilize2);
         toolBox.setVisible(false);
@@ -923,12 +789,12 @@ public class ExtraTab extends Tab{
         backgroundBox.getChildren().add(backgroundName);
 
         Label abilitiesLabel = new Label(getTranslation("ABILITIES") + " (" + getTranslation("HOLD_MESSAGE") + ")");
-        TooltipListView abilitiesList = new TooltipListView(FXCollections.observableArrayList(getStrings(new String[] {"abilities"})), mainTabPane);
+        TooltipListView abilitiesList = new TooltipListView(FXCollections.observableArrayList(getStrings("abilities")), mainTabPane);
         configListView(abilitiesList);
         backgroundBox.getChildren().addAll(abilitiesLabel, abilitiesList);
 
         Label skillsLabel = new Label(getTranslation("SKILLS") + " (" + getTranslation("HOLD_MESSAGE") + ")");
-        TooltipListView skillsList = new TooltipListView(FXCollections.observableArrayList(getStrings(new String[] {"skills"})), mainTabPane);
+        TooltipListView skillsList = new TooltipListView(FXCollections.observableArrayList(getStrings("skills")), mainTabPane);
         configListView(skillsList);
         backgroundBox.getChildren().addAll(skillsLabel, skillsList);
 
@@ -954,13 +820,8 @@ public class ExtraTab extends Tab{
             itemsBox.getChildren().clear();
             for (String item : equipmentItems.getList()) {
                 HBox newItemBox = new HBox(5);
-                String itemText;
-                String quantity = item.split(" ")[0];
-                if (quantity.matches("\\d+")) {
-                    itemText = quantity + " " + getTranslation(item.split(" ")[1]);
-                } else {
-                    itemText = getTranslation(item);
-                }
+                ItemEntry entry = ItemEntry.parse(item);
+                String itemText = entry.withName(getTranslation(entry.name())).toString();
                 Label itemLabel = new Label("    " + itemText);
                 Button removeButton = new Button(getTranslation("-"));
                 removeButton.setOnAction(_ -> {
@@ -975,35 +836,12 @@ public class ExtraTab extends Tab{
         
         SuggestionTextField equipmentsA = new SuggestionTextField(getTranslation("ADD_ITEM"), allItemsList);
         
-        // Handle keyboard navigation
-        equipmentsA.setOnKeyPressed(event -> {
-            if (event.getCode() == KeyCode.ENTER) {
-                String nameItem = equipmentsA.getText().trim();
-                if (nameItem.split(" ")[0].matches("\\d+")) {
-                    nameItem = nameItem.split(" ")[0] + " " + getOriginal(nameItem.substring(nameItem.indexOf(" ") + 1));
-                } else {
-                    nameItem = getOriginal(nameItem);
-                }
-                if (!nameItem.isEmpty()) {
-                    equipmentItems.add(nameItem);
-                    equipmentsA.clear();
-                }
-            } else if (event.getCode() == KeyCode.ESCAPE) {
-                equipmentsA.clear();
-                equipmentsA.getParent().requestFocus();
-            }
-        });
+        equipmentsA.setOnSubmit(equipmentItems::add);
 
         HBox equipmentsBox = new HBox(5);
         TextField equipmentsB = new TextField();
         equipmentsB.setPromptText(getTranslation("EQUIPMENT_B"));
-        equipmentsB.setTextFormatter(new TextFormatter<>(change -> {
-            String newText = change.getControlNewText();
-            if (newText.matches("^\\d*$")) {
-                return change;
-            }
-            return null;
-        }));
+        equipmentsB.setTextFormatter(NumericFields.digits());
         Label labelB = new Label(getTranslation("GOLD"));
         equipmentsBox.getChildren().addAll(equipmentsB, labelB);
 
@@ -1199,7 +1037,7 @@ public class ExtraTab extends Tab{
         }
     }
 
-    private String[] getStrings(String[] key) {
+    private String[] getStrings(String... key) {
         return GroupManager.getInstance().getStrings(key);
     }
 
@@ -1213,10 +1051,6 @@ public class ExtraTab extends Tab{
 
     private String[] getAllItems() {
         return ItemManager.getInstance().getAllItems();
-    }
-
-    private String getOriginal(String translated) {
-        return TranslationManager.getOriginal(translated);
     }
 
     private String[] getTranslations(String[] originals) {

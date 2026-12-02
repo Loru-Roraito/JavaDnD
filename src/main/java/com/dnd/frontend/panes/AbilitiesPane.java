@@ -26,7 +26,7 @@ public class AbilitiesPane extends GridPane {
     private final TabPane mainTabPane;
     private final InfoTab infoTab;
     private final GridPane abilitiesSection = new GridPane();
-    private final String[] abilityNames = getStrings(new String[] {"abilities"});
+    private final String[] abilityNames = getStrings("abilities");
     private final List<TooltipComboBox> comboBoxes = new ArrayList<>();
     private final List<Button> minuses = new ArrayList<>();
     private final List<Label> labels = new ArrayList<>();
@@ -148,11 +148,11 @@ public class AbilitiesPane extends GridPane {
 
             // Add event handlers for the buttons
             minus.setOnAction(_ -> {
-                character.AbilityBaseMinus(index);
+                character.abilityBaseMinus(index);
             });
 
             plus.setOnAction(_ -> {
-                character.AbilityBasePlus(index);
+                character.abilityBasePlus(index);
             });
 
             // Bind the disable property of the minus button
@@ -178,7 +178,7 @@ public class AbilitiesPane extends GridPane {
             TextField custom = new TextField();
             customs.add(custom);
 
-            // Restrict input to positive integers
+            // Not a TextFormatter: this field is bound to a value that can also be RANDOM
             custom.textProperty().addListener((_, oldValue, newValue) -> {
                 if (!newValue.matches("\\d*")) { // Allow only digits
                     custom.setText(oldValue); // Revert to the old value if invalid input is detected
@@ -253,7 +253,7 @@ public class AbilitiesPane extends GridPane {
 
     private void setupSkills(GridPane skillsArea) {
         // Fetch the skills
-        String[] skillNames = getStrings(new String[] {"skills"});
+        String[] skillNames = getStrings("skills");
 
         for (int i = 0; i < skillNames.length; i++) {
             int index = i; // Capture the index for use in the lambda
@@ -358,7 +358,7 @@ public class AbilitiesPane extends GridPane {
         return TranslationManager.getTranslation(key);
     }
 
-    private String[] getStrings(String[] key) {
+    private String[] getStrings(String... key) {
         return GroupManager.getInstance().getStrings(key);
     }
 

@@ -1,11 +1,20 @@
 package com.dnd.backend;
 
-import com.dnd.utils.Numbers;
+import static com.dnd.utils.Keys.CUSTOM;
+import static com.dnd.utils.Keys.EPIC_BOON;
+import static com.dnd.utils.Keys.GOLD;
+import static com.dnd.utils.Keys.NONE;
+import static com.dnd.utils.Keys.RANDOM;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
+import com.dnd.utils.Numbers;
 import com.dnd.utils.ThrowManager;
 import com.dnd.utils.items.Item;
 import com.dnd.utils.items.Proficiency;
@@ -27,31 +36,55 @@ import javafx.stage.Stage;
  */
 public class GameCharacter {
     private final ObservableItem mainHand = new ObservableItem(new Item("UNARMED_STRIKE"));
-    private final ObservableItem offHand = new ObservableItem(new Item("NONE"));
-    private final ObservableItem armor = new ObservableItem(new Item("NONE"));
-    private final ObservableItem shield = new ObservableItem(new Item("NONE"));
+    private final ObservableItem offHand = new ObservableItem(new Item(NONE));
+    private final ObservableItem armor = new ObservableItem(new Item(NONE));
+    private final ObservableItem shield = new ObservableItem(new Item(NONE));
 
     private String path = "";
-    private static String[] skillNames; // Get the names of all skills
-    private static String[] abilityNames;
-    private final String[] sets;
+    private static final GroupManager GROUPS = GroupManager.getInstance();
+    private static final SpellManager SPELLS = SpellManager.getInstance();
+    private static final ItemManager ITEMS = ItemManager.getInstance();
+
+    private static final String[] SKILL_NAMES = GROUPS.getStrings("skills");
+    private static final String[] ABILITY_NAMES = GROUPS.getStrings("abilities");
+    private static final int[] SKILL_ABILITIES = Arrays.stream(SKILL_NAMES)
+        .mapToInt(skill -> GROUPS.getInt("skills", skill, "ability"))
+        .toArray();
+    private static final Set<String> SETS = Set.of(GROUPS.getStrings("sets"));
+
+    // Ability indices, in the order of groups.json "abilities"
+    public static final int STR = getAbilityIndex("STRENGTH");
+    public static final int DEX = getAbilityIndex("DEXTERITY");
+    public static final int CON = getAbilityIndex("CONSTITUTION");
+
+    /** Copper, silver, electrum, gold, platinum. */
+    public static final int COIN_TYPES = 5;
+    public static final int SPELL_LEVELS = 9;
+
+    private static final int MAX_LINEAGES = GROUPS.getInt("max_lineages");
+    private static final int MAX_FEATS = GROUPS.getInt("max_feats");
+    private static final int MAX_FIGHTING_STYLES = GROUPS.getInt("max_fighting_styles");
+    private static final int MAX_SETS = GROUPS.getInt("max_sets");
+    private static final int MAX_CLASSES = GROUPS.getInt("max_classes");
+    private static final int MAX_WEAPON_MASTERIES = GROUPS.getInt("max_weapon_masteries");
+    private static final int[] STANDARD_ARRAY = {15, 14, 13, 12, 10, 8};
 
     private final ObservableString userDescription = new ObservableString("");
     private final ObservableString finesseAbility = new ObservableString("BEST_ONE");
     private final ObservableString saveName = new ObservableString("");
     private final ObservableString creatureType = new ObservableString("");
-    private final ObservableString languageOne = new ObservableString("RANDOM");
-    private final ObservableString languageTwo = new ObservableString("RANDOM");
+    private final ObservableString languageOne = new ObservableString(RANDOM);
+    private final ObservableString languageTwo = new ObservableString(RANDOM);
     private final ObservableString height = new ObservableString("");
     private final ObservableString weight = new ObservableString("");
     private final ObservableString name = new ObservableString("");
-    private final ObservableString gender = new ObservableString("RANDOM");
-    private final ObservableString lineage = new ObservableString("RANDOM");
-    private final ObservableString alignment = new ObservableString("RANDOM");
+    private final ObservableString gender = new ObservableString(RANDOM);
+    private final ObservableString lineage = new ObservableString(RANDOM);
+    private final ObservableString alignment = new ObservableString(RANDOM);
     private final ObservableString generationMethod = new ObservableString("STANDARD_ARRAY");
     private final ObservableString healthMethod = new ObservableString("MEDIUM_HP");
-    private final ObservableString species = new ObservableString("RANDOM");
-    private final ObservableString background = new ObservableString("RANDOM");
+    private final ObservableString species = new ObservableString(RANDOM);
+    private final ObservableString background = new ObservableString(RANDOM);
     private final ObservableString size = new ObservableString("");
     private final ObservableString originFeat = new ObservableString("");
     private final ObservableString currentHealthShown = new ObservableString("1");
@@ -59,7 +92,7 @@ public class GameCharacter {
     private final ObservableString customACShown = new ObservableString("0");
     private final ObservableString temporaryHPShown = new ObservableString("0");
     private final ObservableString[] spellcastingAbilities;
-    private final ObservableString[] moneysShown = new ObservableString[5];
+    private final ObservableString[] moneysShown = new ObservableString[COIN_TYPES];
     private final ObservableString[] classes;
     private final ObservableString[] subclasses;
     private final ObservableString[] levelsShown;
@@ -97,16 +130,6 @@ public class GameCharacter {
     private final CustomObservableList<CustomObservableList<Spell>> cantrips = new CustomObservableList<>();
     private final CustomObservableList<Item> items = new CustomObservableList<>();
 
-    // TODO: change those arrays into lists
-    private static int maxLineages;
-    private static int maxFeats;
-    private static int maxFightingStyles;
-    private static int maxSets;
-    private static int maxClasses;
-    private static int maxWeaponMasteries;
-
-    private final static int[] standardArray = new int[] {15, 14, 13, 12, 10, 8};
-    private static int[] skillAbilities;
 
     private final ObservableInteger customizedHealth = new ObservableInteger(0);
     private final ObservableInteger totalLevel = new ObservableInteger(0);
@@ -142,9 +165,9 @@ public class GameCharacter {
     private final ObservableInteger[] savingThrowModifiers;
     private final ObservableInteger[] skillBonuses;
     private final ObservableInteger[] skillModifiers;
-    private final ObservableInteger[] moneys = new ObservableInteger[5];
-    private final ObservableInteger[] spellSlots = new ObservableInteger[9];
-    private final ObservableInteger[] availableSpellSlots = new ObservableInteger[9];
+    private final ObservableInteger[] moneys = new ObservableInteger[COIN_TYPES];
+    private final ObservableInteger[] spellSlots = new ObservableInteger[SPELL_LEVELS];
+    private final ObservableInteger[] availableSpellSlots = new ObservableInteger[SPELL_LEVELS];
     private final ObservableInteger[] maximumHitDies = new ObservableInteger[4];
     private final ObservableInteger[] availableHitDies = new ObservableInteger[4];
 
@@ -190,14 +213,10 @@ public class GameCharacter {
     private final ObservableBoolean[] skillExpertises;
 
     public GameCharacter() {
-        skillNames = getStrings(new String[] {"skills"});
-        abilityNames = getStrings(new String[] {"abilities"});
-        sets = getStrings(new String[] {"sets"});
-        int skillCount = skillNames.length;
-        int abilityCount = abilityNames.length;
+        int skillCount = SKILL_NAMES.length;
+        int abilityCount = ABILITY_NAMES.length;
 
         // Initialize with default values
-        skillAbilities = new int[skillCount];
         abilityBases = new ObservableInteger[abilityCount];
         abilities = new ObservableInteger[abilityCount];
         abilityModifiers = new ObservableInteger[abilityCount];
@@ -221,29 +240,28 @@ public class GameCharacter {
         fixedSkills = new ObservableBoolean[skillCount];
         fixedExpertises = new ObservableBoolean[skillCount];
 
-        maxClasses = getInt(new String[] {"max_classes"});
-        classes = new ObservableString[maxClasses];
-        subclasses = new ObservableString[maxClasses];
-        levelsShown = new ObservableString[maxClasses];
-        levels = new ObservableInteger[maxClasses];
-        hitDies = new ObservableInteger[maxClasses];
-        availableFeats = new ObservableInteger[maxClasses];
-        availableFightingStyles = new ObservableInteger[maxClasses];
-        maxSpells = new ObservableInteger[maxClasses];
-        maxCantrips = new ObservableInteger[maxClasses];
-        spellcastingAbilities = new ObservableString[maxClasses];
-        spellcastingAbilityModifiers = new ObservableInteger[maxClasses];
-        spellcastingAttackModifiers = new ObservableInteger[maxClasses];
-        spellcastingSaveDCs = new ObservableInteger[maxClasses];
+        classes = new ObservableString[MAX_CLASSES];
+        subclasses = new ObservableString[MAX_CLASSES];
+        levelsShown = new ObservableString[MAX_CLASSES];
+        levels = new ObservableInteger[MAX_CLASSES];
+        hitDies = new ObservableInteger[MAX_CLASSES];
+        availableFeats = new ObservableInteger[MAX_CLASSES];
+        availableFightingStyles = new ObservableInteger[MAX_CLASSES];
+        maxSpells = new ObservableInteger[MAX_CLASSES];
+        maxCantrips = new ObservableInteger[MAX_CLASSES];
+        spellcastingAbilities = new ObservableString[MAX_CLASSES];
+        spellcastingAbilityModifiers = new ObservableInteger[MAX_CLASSES];
+        spellcastingAttackModifiers = new ObservableInteger[MAX_CLASSES];
+        spellcastingSaveDCs = new ObservableInteger[MAX_CLASSES];
 
-        for (int i = 0; i < maxClasses; i++) {
+        for (int i = 0; i < MAX_CLASSES; i++) {
             spells.add(new CustomObservableList<>());
             cantrips.add(new CustomObservableList<>());
         }
 
-        classes[0] = new ObservableString("RANDOM");
-        subclasses[0] = new ObservableString("RANDOM");
-        levelsShown[0] = new ObservableString("RANDOM");
+        classes[0] = new ObservableString(RANDOM);
+        subclasses[0] = new ObservableString(RANDOM);
+        levelsShown[0] = new ObservableString(RANDOM);
         levels[0] = new ObservableInteger(0);
         hitDies[0] = new ObservableInteger(0);
         availableFeats[0] = new ObservableInteger(0);
@@ -255,26 +273,25 @@ public class GameCharacter {
         spellcastingAttackModifiers[0] = new ObservableInteger(0);
         spellcastingSaveDCs[0] = new ObservableInteger(0);
 
-        for (int i = 1; i < maxClasses; i++) {
-            classes[i] = new ObservableString("NONE");
-            subclasses[i] = new ObservableString("RANDOM");
-            levelsShown[i] = new ObservableString("RANDOM");
+        for (int i = 1; i < MAX_CLASSES; i++) {
+            classes[i] = new ObservableString(NONE);
+            subclasses[i] = new ObservableString(RANDOM);
+            levelsShown[i] = new ObservableString(RANDOM);
             levels[i] = new ObservableInteger(0);
             hitDies[i] = new ObservableInteger(0);
             availableFeats[i] = new ObservableInteger(0);
             availableFightingStyles[i] = new ObservableInteger(0);
             maxSpells[i] = new ObservableInteger(0);
             maxCantrips[i] = new ObservableInteger(0);
-            spellcastingAbilities[i] = new ObservableString("NONE");
+            spellcastingAbilities[i] = new ObservableString(NONE);
             spellcastingAbilityModifiers[i] = new ObservableInteger(0);
             spellcastingAttackModifiers[i] = new ObservableInteger(0);
             spellcastingSaveDCs[i] = new ObservableInteger(0);
         }
 
-        maxWeaponMasteries = getInt(new String[] {"max_weapon_masteries"});
-        weaponMasteries = new ObservableString[maxWeaponMasteries];
-        for (int i = 0; i < maxWeaponMasteries; i++) {
-            weaponMasteries[i] = new ObservableString("RANDOM");
+        weaponMasteries = new ObservableString[MAX_WEAPON_MASTERIES];
+        for (int i = 0; i < MAX_WEAPON_MASTERIES; i++) {
+            weaponMasteries[i] = new ObservableString(RANDOM);
         }
         bindWeaponMasteries();
 
@@ -302,7 +319,7 @@ public class GameCharacter {
             savingThrowBonuses[i] = new ObservableInteger(0);
             savingThrowModifiers[i] = new ObservableInteger(0);
 
-            abilityBasesShown[i] = new ObservableString("RANDOM");
+            abilityBasesShown[i] = new ObservableString(RANDOM);
 
             abilityPlusOnes[i] = new ObservableBoolean(false);
             abilityPlusTwos[i] = new ObservableBoolean(false);
@@ -326,37 +343,34 @@ public class GameCharacter {
             bindAvailableMinuses(i);
         }
 
-        maxFeats = getInt(new String[] {"max_feats"});
-        maxFightingStyles = getInt(new String[] {"max_fighting_styles"});
-        feats = new ObservableString[maxClasses][maxFeats];
-        fightingStyles = new ObservableString[maxClasses][maxFightingStyles];
-        featOnes = new ObservableString[maxClasses][maxFeats];
-        featTwos = new ObservableString[maxClasses][maxFeats];
-        featsAbilities = new ObservableString[maxClasses][maxFeats][abilityCount];
-        for (int i = 0; i < maxClasses; i++) {
-            for (int j = 0; j < maxFeats; j++) {
-                feats[i][j] = new ObservableString("RANDOM");
-                featOnes[i][j] = new ObservableString("NONE");
-                featTwos[i][j] = new ObservableString("NONE");
+        feats = new ObservableString[MAX_CLASSES][MAX_FEATS];
+        fightingStyles = new ObservableString[MAX_CLASSES][MAX_FIGHTING_STYLES];
+        featOnes = new ObservableString[MAX_CLASSES][MAX_FEATS];
+        featTwos = new ObservableString[MAX_CLASSES][MAX_FEATS];
+        featsAbilities = new ObservableString[MAX_CLASSES][MAX_FEATS][abilityCount];
+        for (int i = 0; i < MAX_CLASSES; i++) {
+            for (int j = 0; j < MAX_FEATS; j++) {
+                feats[i][j] = new ObservableString(RANDOM);
+                featOnes[i][j] = new ObservableString(NONE);
+                featTwos[i][j] = new ObservableString(NONE);
                 for (int k = 0; k < abilityCount; k++) {
                     featsAbilities[i][j][k] = new ObservableString("");
                 }
             }
 
-            for (int j = 0; j < maxFightingStyles; j++) {
-                fightingStyles[i][j] = new ObservableString("RANDOM");
+            for (int j = 0; j < MAX_FIGHTING_STYLES; j++) {
+                fightingStyles[i][j] = new ObservableString(RANDOM);
             }
         }
 
         bindFeatsAbilities();
 
-        maxSets = getInt(new String[] {"max_sets"});
-        classEquipment = new ObservableString[maxSets + 1];
-        backgroundEquipment = new ObservableString[maxSets + 1];
+        classEquipment = new ObservableString[MAX_SETS + 1];
+        backgroundEquipment = new ObservableString[MAX_SETS + 1];
 
-        for (int i = 0; i < maxSets + 1; i++) {
-            classEquipment[i] = new ObservableString("RANDOM");
-            backgroundEquipment[i] = new ObservableString("RANDOM");
+        for (int i = 0; i < MAX_SETS + 1; i++) {
+            classEquipment[i] = new ObservableString(RANDOM);
+            backgroundEquipment[i] = new ObservableString(RANDOM);
         }
 
         for (int i = 0; i < abilityBases.length; i++) {
@@ -378,7 +392,6 @@ public class GameCharacter {
         }
 
         for (int i = 0; i < skillBonuses.length; i++) {
-            skillAbilities[i] = getInt(new String[] {"skills", skillNames[i], "ability"});
             skillBonuses[i] = new ObservableInteger(0);
             skillModifiers[i] = new ObservableInteger(0);
             skillProficiencies[i] = new ObservableBoolean(false);
@@ -398,8 +411,7 @@ public class GameCharacter {
         bindFixedExpertises();
         bindSkills();
 
-        maxLineages = getInt(new String[] {"max_lineages"});
-        selectableLineages = new ObservableString[maxLineages];
+        selectableLineages = new ObservableString[MAX_LINEAGES];
         bindselectableLineages();
 
         bindGenerationPoints();
@@ -440,14 +452,14 @@ public class GameCharacter {
 
         bindTraits();
 
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < COIN_TYPES; i++) {
             moneys[i] = new ObservableInteger(0);
             moneysShown[i] = new ObservableString("0");
         }
 
         bindMoneys();
 
-        for (int i = 0; i < 9; i++) {
+        for (int i = 0; i < SPELL_LEVELS; i++) {
             spellSlots[i] = new ObservableInteger(0);
             availableSpellSlots[i] = new ObservableInteger(0);
         }
@@ -463,11 +475,11 @@ public class GameCharacter {
 
     // Getters
     public String[] getSkillNames() {
-        return skillNames;
+        return SKILL_NAMES;
     }
 
     public String[] getAbilityNames() {
-        return abilityNames;
+        return ABILITY_NAMES;
     }
 
     public ObservableString getAvailableSize(int index) {
@@ -659,27 +671,27 @@ public class GameCharacter {
     }
 
     public int getMaxLineages() {
-        return maxLineages;
+        return MAX_LINEAGES;
     }
 
     public int getMaxSets() {
-        return maxSets;
+        return MAX_SETS;
     }
 
     public int getMaxFeats() {
-        return maxFeats;
+        return MAX_FEATS;
     }
 
     public int getMaxFightingStyles() {
-        return maxFightingStyles;
+        return MAX_FIGHTING_STYLES;
     }
 
     public int getMaxClasses() {
-        return maxClasses;
+        return MAX_CLASSES;
     }
 
     public int getMaxWeaponMasteries() {
-        return maxWeaponMasteries;
+        return MAX_WEAPON_MASTERIES;
     }
 
     public ObservableItem getMainHand() {
@@ -826,7 +838,7 @@ public class GameCharacter {
         return spellSlots[index];
     }
 
-    public ObservableInteger getSelectableSpellslot(int index) {
+    public ObservableInteger getAvailableSpellSlot(int index) {
         return availableSpellSlots[index];
     }
 
@@ -983,7 +995,7 @@ public class GameCharacter {
     }
 
     public int[] getSkillAbilities() {
-        return skillAbilities;
+        return SKILL_ABILITIES;
     }
 
     public CustomObservableList<Trait> getTraits() {
@@ -1030,7 +1042,7 @@ public class GameCharacter {
         return selectableAbilities;
     }
 
-    public CustomObservableList<String> getNewSelectableFeats(int index) {
+    public CustomObservableList<String> getSelectableFeats(int index) {
         return selectableFeats.getList().get(index);
     }
 
@@ -1067,15 +1079,15 @@ public class GameCharacter {
         // Listen for changes to the 'classe' property and update selectableSubclasses
         // accordingly
 
-        for (int classIndex = 0; classIndex < maxClasses; classIndex++) {
+        for (int classIndex = 0; classIndex < MAX_CLASSES; classIndex++) {
             int index = classIndex;
 
             selectableSubclasses.getList().add(new CustomObservableList<>());
 
             Runnable updateSubclasses = () -> {
                 if (levels[index].get() >= 3) {
-                    List<String> possibleSubclasses = new ArrayList<>(Arrays.asList(getStrings(new String[] {"classes", classes[index].get(), "subclasses"})));
-                    possibleSubclasses.add("RANDOM");
+                    List<String> possibleSubclasses = new ArrayList<>(Arrays.asList(GROUPS.getStrings("classes", classes[index].get(), "subclasses")));
+                    possibleSubclasses.add(RANDOM);
                     selectableSubclasses.getList().get(index).setAll(possibleSubclasses);
                 } else {
                     // If level < 3, clear all subclasses
@@ -1093,11 +1105,11 @@ public class GameCharacter {
 
     private boolean isClassSelectable(String classe) {
         // Check if the character meets the primary ability requirements for the class
-        String[] primaryAbilities = getStrings(new String[] {"classes", classe, "primary_ability"});
+        String[] primaryAbilities = GROUPS.getStrings("classes", classe, "primary_ability");
 
         if (primaryAbilities.length > 1) {
             // If the class has two primary abilities, check if the character needs to meet the requirements for both or either
-            boolean both = getBoolean(new String[] {"classes", classe, "both_abilities"});
+            boolean both = GROUPS.getBoolean("classes", classe, "both_abilities");
             if (both) {
                 for (String primaryAbility : primaryAbilities) {
                     if (abilities[getAbilityIndex(primaryAbility)].get() < 13) {
@@ -1120,13 +1132,13 @@ public class GameCharacter {
 
     private void bindSelectableClasses() {
         Runnable updateselectableClasses = () -> {
-            String[] totalClasses = getStrings(new String[] {"classes"});
+            String[] totalClasses = GROUPS.getStrings("classes");
             List<String> remainingClasses = new ArrayList<>();
-            remainingClasses.add("RANDOM");
+            remainingClasses.add(RANDOM);
             remainingClasses.addAll(Arrays.asList(totalClasses));
 
             for (ObservableString classe : classes) {
-                if (!classe.get().equals("RANDOM")) {
+                if (!classe.get().equals(RANDOM)) {
                     remainingClasses.removeIf(c -> c.equals(classe.get()));
                 }
             }
@@ -1162,7 +1174,7 @@ public class GameCharacter {
     private void bindOriginFeat() {
         background.addListener(
             (newVal) -> {
-                originFeat.set(getString(new String[] {"backgrounds", newVal, "feat"}));
+                originFeat.set(GROUPS.getString("backgrounds", newVal, "feat"));
                 backgroundEquipment[0].set(newVal);
             });
     }
@@ -1170,7 +1182,7 @@ public class GameCharacter {
     private void bindselectableSizes() {
         species.addListener(
                 (newVal) -> {
-                    String[] sizes = getStrings(new String[] {"species", newVal, "size"});
+                    String[] sizes = GROUPS.getStrings("species", newVal, "size");
                     for (int i = 0; i < selectableSizes.length; i++) {
                         if (sizes != null && i < sizes.length) {
                             selectableSizes[i].set(sizes[i]);
@@ -1181,7 +1193,7 @@ public class GameCharacter {
                     if (selectableSizes[1].get().equals("")) {
                         size.set(sizes != null && sizes.length > 0 ? sizes[0] : "");
                     } else if (sizes != null && !Arrays.asList(sizes).contains(size.get())) {
-                        size.set("RANDOM");
+                        size.set(RANDOM);
                     }
                 });
 
@@ -1195,7 +1207,7 @@ public class GameCharacter {
         for (int classIndex = 0; classIndex < feats.length; classIndex++) {
             int index = classIndex;
             Runnable updateAvailableFeats = () -> {
-                int[] newFeats = getInts(new String[] {"classes", classes[index].get(), "feats"});
+                int[] newFeats = GROUPS.getInts("classes", classes[index].get(), "feats");
                 int i = 0;
                 if (newFeats != null) {
                     for (int possibleFeat : newFeats) {
@@ -1216,7 +1228,7 @@ public class GameCharacter {
             availableFeats[index].addListener(
                 (newVal) -> {
                     for (int i = newVal; i < feats[index].length; i++) {
-                        feats[index][i].set("RANDOM");
+                        feats[index][i].set(RANDOM);
                     }
                 });
         }
@@ -1229,26 +1241,26 @@ public class GameCharacter {
                 int index = j;
                 feats[classIndex][index].addListener(
                         (newVal) -> {
-                            String[] abilitiesPossible = getStrings(new String[] {"feats", newVal, "abilities"});
-                            String randomValue = "RANDOM";
+                            String[] abilitiesPossible = GROUPS.getStrings("feats", newVal, "abilities");
+                            String randomValue = RANDOM;
                             if (abilitiesPossible.length == 1) {
                                 randomValue = abilitiesPossible[0];
                             } else if (abilitiesPossible.length == 0) {
-                                randomValue = "NONE";
+                                randomValue = NONE;
                             }
-                            int n = getInt(new String[] {"feats", newVal, "max"});
+                            int n = GROUPS.getInt("feats", newVal, "max");
                             switch (n) {
                                 case 2 -> {
                                     featTwos[classIndex][index].set(randomValue);
                                     featOnes[classIndex][index].set(randomValue);
                                 }
                                 case 1 -> {
-                                    featTwos[classIndex][index].set("NONE");
+                                    featTwos[classIndex][index].set(NONE);
                                     featOnes[classIndex][index].set(randomValue);
                                 }
                                 default -> {
-                                    featTwos[classIndex][index].set("NONE");
-                                    featOnes[classIndex][index].set("NONE");
+                                    featTwos[classIndex][index].set(NONE);
+                                    featOnes[classIndex][index].set(NONE);
                                 }
                             }
                         });
@@ -1259,7 +1271,7 @@ public class GameCharacter {
     private void bindselectableLineages() {
         species.addListener(
                 (newVal) -> {
-                    String[] lineages = getStrings(new String[] {"species", newVal, "lineages"});
+                    String[] lineages = GROUPS.getStrings("species", newVal, "lineages");
                     for (int i = 0; i < selectableLineages.length; i++) {
                         if (lineages != null && i < lineages.length) {
                             selectableLineages[i].set(lineages[i]);
@@ -1301,22 +1313,20 @@ public class GameCharacter {
     private void bindCreatureType() {
         species.addListener(
                 (newVal) -> {
-                    creatureType.set(getString(new String[] {"species", newVal, "type"}));
+                    creatureType.set(GROUPS.getString("species", newVal, "type"));
                 });
     }
 
     private void bindAvailablePlusOne(int index) {
         Runnable updateAvailablePlusOne = () -> {
-            Boolean bool = false;
-            String[] possibleAbilities = getStrings(new String[] {"backgrounds", background.get(), "abilities"});
-            if (Arrays.asList(possibleAbilities).contains(abilityNames[index])
+            boolean bool = false;
+            String[] possibleAbilities = GROUPS.getStrings("backgrounds", background.get(), "abilities");
+            if (Arrays.asList(possibleAbilities).contains(ABILITY_NAMES[index])
                     && !abilityPlusTwos[index].get()
                     && (givenBonuses.get() < 3 || abilityPlusOnes[index].get())) {
                 bool = true;
             }
-            if (!availablePlusOnes[index].get().equals(bool)) {
-                availablePlusOnes[index].set(bool);
-            }
+            availablePlusOnes[index].set(bool); // set() ignores unchanged values
         };
 
         background.addListener(_ -> updateAvailablePlusOne.run());
@@ -1334,16 +1344,14 @@ public class GameCharacter {
 
     private void bindAvailablePlusTwo(int index) {
         Runnable updateAvailablePlusTwo = () -> {
-            Boolean bool = false;
-            String[] possibleAbilities = getStrings(new String[] {"backgrounds", background.get(), "abilities"});
-            if (Arrays.asList(possibleAbilities).contains(abilityNames[index])
+            boolean bool = false;
+            String[] possibleAbilities = GROUPS.getStrings("backgrounds", background.get(), "abilities");
+            if (Arrays.asList(possibleAbilities).contains(ABILITY_NAMES[index])
                     && !abilityPlusOnes[index].get()
                     && (givenBonuses.get() < 2 || abilityPlusTwos[index].get())) {
                 bool = true;
             }
-            if (!availablePlusTwos[index].get().equals(bool)) {
-                availablePlusTwos[index].set(bool);
-            }
+            availablePlusTwos[index].set(bool); // set() ignores unchanged values
         };
 
         background.addListener(_ -> updateAvailablePlusTwo.run());
@@ -1399,16 +1407,16 @@ public class GameCharacter {
         }
         for (int i = 0; i < skillSources.size(); i++) {
             Proficiency skillSource = skillSources.getList().get(i);
-            if ((skillSource.getName().equals("RANDOM")
-                    && Arrays.asList(getStrings(new String[] {"classes", skillSource.getStrings(), "skills"})).contains(skillNames[index]))
-                    || skillSource.getName().equals(skillNames[index])) {
+            if ((skillSource.getName().equals(RANDOM)
+                    && Arrays.asList(GROUPS.getStrings("classes", skillSource.getGroup(), "skills")).contains(SKILL_NAMES[index]))
+                    || skillSource.getName().equals(SKILL_NAMES[index])) {
                 return i;
             }
         }
         if (iteration < skillSources.size()) {
             Proficiency skillSource = skillSources.getList().get(iteration);
             int newIndex;
-            if (!skillSource.getName().equals("RANDOM")) {
+            if (!skillSource.getName().equals(RANDOM)) {
                 // Does it recurse infinetely? Who knows, I hope not
                 newIndex = tryAssign(getSkillIndex(skillSource.getName()), 0);
             } else {
@@ -1416,7 +1424,7 @@ public class GameCharacter {
             }
             if (newIndex >= 0 && newIndex != iteration) {
                 skillSources.getList().get(newIndex).setName(skillSource.getName());
-                skillSource.setName("RANDOM");
+                skillSource.setName(RANDOM);
                 return tryAssign(index, iteration + 1);
             } else {
                 return tryAssign(index, iteration + 1);
@@ -1453,14 +1461,14 @@ public class GameCharacter {
         Runnable updateSkills = () -> {
             List<Proficiency> newSkills = new ArrayList<>();
 
-            int skillNumber = getInt(new String[] {"classes", classes[0].get(), "skills_number"});
+            int skillNumber = GROUPS.getInt("classes", classes[0].get(), "skills_number");
             for (int i = 0; i < skillNumber; i++) {
-                newSkills.add(new Proficiency("RANDOM", classes[0].get()));
+                newSkills.add(new Proficiency(RANDOM, classes[0].get()));
             }
             for (int i = 1; i < classes.length; i++) {
-                skillNumber = getInt(new String[] {"classes", classes[i].get(), "more_skills"});
+                skillNumber = GROUPS.getInt("classes", classes[i].get(), "more_skills");
                 for (int j = 0; j < skillNumber; j++) {
-                    newSkills.add(new Proficiency("RANDOM", classes[i].get()));
+                    newSkills.add(new Proficiency(RANDOM, classes[i].get()));
                 }
             }
 
@@ -1493,7 +1501,7 @@ public class GameCharacter {
                     if (skillProficiencies[index].get()) {
                         boolean alreadyAdded = false;
                         for (Proficiency skillSource : skillSources.getList()) {
-                            if (skillSource.getName().equals(skillNames[index])) {
+                            if (skillSource.getName().equals(SKILL_NAMES[index])) {
                                 alreadyAdded = true;
                                 break;
                             }
@@ -1502,13 +1510,13 @@ public class GameCharacter {
                         if (!alreadyAdded) {
                             int newIndex = tryAssign(index, 0);
                             if (newIndex >= 0) {
-                                skillSources.getList().get(newIndex).setName(skillNames[index]);
+                                skillSources.getList().get(newIndex).setName(SKILL_NAMES[index]);
                             }
                         }
                     } else {
                         for (Proficiency skillSource : skillSources.getList()) {
-                            if (skillSource.getName().equals(skillNames[index])) {
-                                skillSource.setName("RANDOM");
+                            if (skillSource.getName().equals(SKILL_NAMES[index])) {
+                                skillSource.setName(RANDOM);
                                 break;
                             }
                         }
@@ -1536,9 +1544,9 @@ public class GameCharacter {
 
     private void bindFixedSkills() {
         Runnable updateFixedSkills = () -> {
-            String[] possibleSkills = getStrings(new String[] {"backgrounds", background.get(), "skills"});
+            String[] possibleSkills = GROUPS.getStrings("backgrounds", background.get(), "skills");
             for (int i = 0; i < fixedSkills.length; i++) {
-                fixedSkills[i].set(customSkills[i].get() || Arrays.asList(possibleSkills).contains(skillNames[i]));
+                fixedSkills[i].set(customSkills[i].get() || Arrays.asList(possibleSkills).contains(SKILL_NAMES[i]));
             }
         };
         background.addListener(_ -> updateFixedSkills.run());
@@ -1574,8 +1582,8 @@ public class GameCharacter {
             for (int i = 0; i < classes.length; i++) {
                 for (int j = 0; j < feats[i].length; j++) {
                     String featName = featOnes[i][j].get();
-                    if (featName != null && featName.equals(abilityNames[index])) {
-                        if (getString(new String[] {"feats", feats[i][j].get(), "type"}).equals("EPIC_BOON")) {
+                    if (featName != null && featName.equals(ABILITY_NAMES[index])) {
+                        if (GROUPS.getString("feats", feats[i][j].get(), "type").equals(EPIC_BOON)) {
                             boonOne++;
                         } else {
                             featOne++;
@@ -1583,8 +1591,8 @@ public class GameCharacter {
                     }
 
                     featName = featTwos[i][j].get();
-                    if (featName != null && featName.equals(abilityNames[index])) {
-                        if (getString(new String[] {"feats", feats[i][j].get(), "type"}).equals("EPIC_BOON")) {
+                    if (featName != null && featName.equals(ABILITY_NAMES[index])) {
+                        if (GROUPS.getString("feats", feats[i][j].get(), "type").equals(EPIC_BOON)) {
                             boonTwo++;
                         } else {
                             featTwo++;
@@ -1621,22 +1629,16 @@ public class GameCharacter {
     private void bindSavingThrowProficiencies(int index) {
         // Bind the savingThrowProficiencies to the corresponding ability
         Runnable updateSavingThrowProficiencies = () -> {
-            String[] possibleSaves = getStrings(new String[] {"classes", classes[0].get(), "abilities"});
-            savingThrowProficiencies[index].set(Arrays.asList(possibleSaves).contains(abilityNames[index]));
+            String[] possibleSaves = GROUPS.getStrings("classes", classes[0].get(), "abilities");
+            savingThrowProficiencies[index].set(Arrays.asList(possibleSaves).contains(ABILITY_NAMES[index]));
         };
         classes[0].addListener(_ -> updateSavingThrowProficiencies.run());
     }
 
     private void bindSavingThrowBonus(int index) {
-        // Bind savingThrowBonuses[index] to include proficiencyBonus if
-        // savingThrowProficiencies[index] is true
-        // Uselessely convoluted, but it refused to believe that proficiencyBonus can't
-        // be null. I don't like seeing warnings, so I did this.
-        Runnable updateSavingThrowBonus = () -> {
-            Boolean prof = savingThrowProficiencies[index].get();
-            Integer bonus = proficiencyBonus.get();
-            savingThrowBonuses[index].set((prof != null && prof && bonus != null) ? bonus : 0);
-        };
+        // The proficiency bonus applies only to proficient saving throws
+        Runnable updateSavingThrowBonus = () ->
+            savingThrowBonuses[index].set(savingThrowProficiencies[index].get() ? proficiencyBonus.get() : 0);
         savingThrowProficiencies[index].addListener(_ -> updateSavingThrowBonus.run());
         proficiencyBonus.addListener(_ -> updateSavingThrowBonus.run());
     }
@@ -1666,32 +1668,15 @@ public class GameCharacter {
     private void bindGenerationMethod() {
         generationMethod.addListener(
                 (newVal) -> {
-                    if (newVal.equals("STANDARD_ARRAY")) {
+                    if (newVal.equals("STANDARD_ARRAY") || newVal.equals(RANDOM)) {
                         for (ObservableString abilityBaseShown : abilityBasesShown) {
-                            abilityBaseShown.set("RANDOM");
+                            abilityBaseShown.set(RANDOM);
                         }
-                    } else {
-
-                    }
-                    if (newVal.equals("POINT_BUY")) {
+                    } else if (newVal.equals("POINT_BUY")) {
                         // reset all abilities to 8
                         for (ObservableInteger abilityBase : abilityBases) {
                             abilityBase.set(8);
                         }
-                    } else {
-
-                    }
-                    if (newVal.equals("CUSTOM")) {
-
-                    } else {
-
-                    }
-                    if (newVal.equals("RANDOM")) {
-                        for (ObservableString abilityBaseShown : abilityBasesShown) {
-                            abilityBaseShown.set("RANDOM");
-                        }
-                    } else {
-
                     }
                 });
     }
@@ -1715,22 +1700,17 @@ public class GameCharacter {
                 prof = 2;
             }
             skillModifiers[index].set(
-                abilityModifiers[skillAbilities[index]].get() + skillBonuses[index].get() * prof
+                abilityModifiers[SKILL_ABILITIES[index]].get() + skillBonuses[index].get() * prof
             );
         };
-        abilityModifiers[skillAbilities[index]].addListener(_ -> updateSkillModifier.run());
+        abilityModifiers[SKILL_ABILITIES[index]].addListener(_ -> updateSkillModifier.run());
         skillBonuses[index].addListener(_ -> updateSkillModifier.run());
         skillExpertises[index].addListener(_ -> updateSkillModifier.run());
     }
 
     private void bindSkillBonus(int index) {
-        Runnable updateSkillBonus = () -> {
-            Boolean isProficient = skillProficiencies[index].get();
-            Integer profBonus = proficiencyBonus.get();
-            skillBonuses[index].set(
-                (isProficient != null && isProficient && profBonus != null) ? profBonus : 0
-            );
-        };
+        Runnable updateSkillBonus = () ->
+            skillBonuses[index].set(skillProficiencies[index].get() ? proficiencyBonus.get() : 0);
         skillProficiencies[index].addListener(_ -> updateSkillBonus.run());
         proficiencyBonus.addListener(_ -> updateSkillBonus.run());
     }
@@ -1749,22 +1729,16 @@ public class GameCharacter {
 
     private void bindSpeed() {
         Runnable updateSpeed = () -> {
-            int baseSpeed = getInt(new String[] {"species", species.get(), "speed"});
-            if (baseSpeed > 0) {
-                speed.set(baseSpeed);
-            } else {
-                speed.set(30);
-            }
-
             if (grappled.get() || paralyzed.get() || petrified.get() || restrained.get() || unconscious.get()) {
                 speed.set(0);
-            } else {
-                int armorMalus = 0;
-                if (abilities[0].get() < armor.get().getStrength()) {
-                    armorMalus = 10;
-                }
-                speed.set(Math.max(speed.get() - exhaustion.get() * 5 - armorMalus, 0));
+                return;
             }
+            int baseSpeed = GROUPS.getInt("species", species.get(), "speed");
+            if (baseSpeed <= 0) {
+                baseSpeed = 30;
+            }
+            int armorMalus = abilities[STR].get() < armor.get().getStrength() ? 10 : 0;
+            speed.set(Math.max(baseSpeed - exhaustion.get() * 5 - armorMalus, 0));
         };
         species.addListener(_ -> updateSpeed.run());
         lineage.addListener(_ -> updateSpeed.run());
@@ -1774,13 +1748,13 @@ public class GameCharacter {
         petrified.addListener(_ -> updateSpeed.run());
         restrained.addListener(_ -> updateSpeed.run());
         unconscious.addListener(_ -> updateSpeed.run());
-        abilities[0].addListener(_ -> updateSpeed.run());
+        abilities[STR].addListener(_ -> updateSpeed.run());
         armor.addListener(_ -> updateSpeed.run());
     }
 
     private void bindDarkvision() {
         Runnable updateDarkvision = () -> {
-            int baseDarkvision = getInt(new String[] {"species", species.get(), "darkvision"});
+            int baseDarkvision = GROUPS.getInt("species", species.get(), "darkvision");
             darkvision.set(baseDarkvision);
         };
         species.addListener(_ -> updateDarkvision.run());
@@ -1795,11 +1769,17 @@ public class GameCharacter {
             if (hasShieldProficiency.get()) {
                 shieldAC = shield.get().getArmorClass(); // If shield is equipped and has proficiency, add its AC
             }
+            // items.json "dexterity": -1 = full DEX bonus, 0 = none, N > 0 = at most +N. No armor: full bonus.
+            int dexModifier = abilityModifiers[DEX].get();
             int modifier;
-            switch (dexterity) {
-                case 1 -> modifier = 0; // no DEX bonus
-                case 2 -> modifier = Math.min(abilityModifiers[1].get(), 2); // max +2 bonus
-                default -> modifier = abilityModifiers[1].get();
+            if (!armor.get().getType().equals("ARMOR")) {
+                modifier = dexModifier;
+            } else {
+                modifier = switch (dexterity) {
+                    case -1 -> dexModifier;
+                    case 0 -> 0;
+                    default -> Math.min(dexModifier, dexterity);
+                };
             }
             if (customAC.get() > 0) {
                 armorClass.set(customAC.get());
@@ -1807,8 +1787,10 @@ public class GameCharacter {
                 armorClass.set(Math.max(base, 10) + modifier + shieldAC);
             }
         };
-        abilityModifiers[1].addListener(_ -> updateArmorClass.run());
+        abilityModifiers[DEX].addListener(_ -> updateArmorClass.run());
         armorProficiencies.addListener(_ -> updateArmorClass.run());
+        hasShieldProficiency.addListener(_ -> updateArmorClass.run());
+        customAC.addListener(_ -> updateArmorClass.run());
         armor.addListener(_ -> updateArmorClass.run());
         shield.addListener(_ -> updateArmorClass.run());
     }
@@ -1822,7 +1804,7 @@ public class GameCharacter {
 
     private void bindLanguages() {
         Runnable updateLanguages = () -> {
-            String[] commonLanguages = getStrings(new String[] {"common_languages"});
+            String[] commonLanguages = GROUPS.getStrings("common_languages");
             List<String> languagesList = new ArrayList<>();
             languagesList.addAll(Arrays.asList(commonLanguages));
 
@@ -1832,7 +1814,7 @@ public class GameCharacter {
             if (languagesList.contains(languageTwo.get())) {
                 languagesList.remove(languageTwo.get());
             }
-            languagesList.add("RANDOM");
+            languagesList.add(RANDOM);
             selectableLanguages.setAll(languagesList);
         };
 
@@ -1843,12 +1825,12 @@ public class GameCharacter {
 
     private void bindProficiencyBonus() {
         Runnable updateProficiencyBonus = () -> {
-            totalLevel.set(0);
-            for (ObservableInteger levelValue : levels) {
-                totalLevel.set(totalLevel.get() + levelValue.get());
+            int total = 0;
+            for (ObservableInteger level : levels) {
+                total += level.get();
             }
-            proficiencyBonus.set(
-                    (totalLevel.get() + 7) / 4);
+            totalLevel.set(total);
+            proficiencyBonus.set((total + 7) / 4);
         };
         for (int i = 0; i < classes.length; i++) {
             levels[i].addListener(_ -> updateProficiencyBonus.run());
@@ -1858,15 +1840,15 @@ public class GameCharacter {
     private void bindInitiativeBonus() {
         Runnable updateInitiativeBonus = () -> {
             initiativeBonus.set(
-                    abilityModifiers[1].get());
+                    abilityModifiers[DEX].get());
         };
-        abilityModifiers[1].addListener(_ -> updateInitiativeBonus.run());
+        abilityModifiers[DEX].addListener(_ -> updateInitiativeBonus.run());
     }
 
     private void bindHealth() {
         Runnable updateHealth = () -> {
             int oldHealth = health.get();
-            int fix = hitDies[0].get() + abilityModifiers[2].get();
+            int fix = hitDies[0].get() + abilityModifiers[CON].get();
             int var = 0;
             int[] newMaximumHitDies = { 0, 0, 0, 0 };
 
@@ -1875,7 +1857,7 @@ public class GameCharacter {
                 if (i == 0) {
                     isFirstClass = 1;
                 }
-                fix += Math.max((levels[i].get() - isFirstClass) * abilityModifiers[2].get(), 0);
+                fix += Math.max((levels[i].get() - isFirstClass) * abilityModifiers[CON].get(), 0);
                 if (healthMethod.get().equals("MEDIUM_HP")) {
                     var += Math.max((levels[i].get() - isFirstClass) * (hitDies[i].get() / 2 + 1), 0);
                 }
@@ -1888,7 +1870,7 @@ public class GameCharacter {
                 }
             }
 
-            if (healthMethod.get().equals("CUSTOM")) {
+            if (healthMethod.get().equals(CUSTOM)) {
                 var = customizedHealth.get();
             }
 
@@ -1917,7 +1899,7 @@ public class GameCharacter {
         }
         healthMethod.addListener(_ -> updateHealth.run());
         customizedHealth.addListener(_ -> updateHealth.run());
-        abilityModifiers[2].addListener(_ -> updateHealth.run());
+        abilityModifiers[CON].addListener(_ -> updateHealth.run());
 
         Runnable maxHealth = () -> {
             if (currentHealth.get() > health.get()) {
@@ -1943,14 +1925,7 @@ public class GameCharacter {
             }
         });
 
-        customACShown.addListener((newValue) -> {
-            if (newValue != null) {
-                int parsedValue = Integer.parseInt(newValue);
-                customAC.set(parsedValue); // Update property
-            } else {
-                customAC.set(0); // Set a default value
-            }
-        });
+        customACShown.addListener(v -> customAC.set(Numbers.parseIntOr(v, 0)));
 
         customAC.addListener((newValue) -> {
             if (newValue != null) {
@@ -1958,14 +1933,7 @@ public class GameCharacter {
             }
         });
 
-        temporaryHPShown.addListener((newValue) -> {
-            if (newValue != null) {
-                int parsedValue = Integer.parseInt(newValue);
-                temporaryHP.set(parsedValue); // Update property
-            } else {
-                temporaryHP.set(0); // Set a default value
-            }
-        });
+        temporaryHPShown.addListener(v -> temporaryHP.set(Numbers.parseIntOr(v, 0)));
 
         temporaryHP.addListener((newValue) -> {
             if (newValue != null) {
@@ -1978,7 +1946,7 @@ public class GameCharacter {
         for (int i = 0; i < classes.length; i++) {
             int index = i;
             Runnable updateHitDie = () -> {
-                int baseHitDie = getInt(new String[] {"classes", classes[index].get(), "hit_die"});
+                int baseHitDie = GROUPS.getInt("classes", classes[index].get(), "hit_die");
                 hitDies[index].set(baseHitDie > 0 ? baseHitDie : 4);
             };
             classes[index].addListener(_ -> updateHitDie.run());
@@ -2002,7 +1970,7 @@ public class GameCharacter {
         Runnable updateAvailableWeaponMasteries = () -> {
             int totalMasteries = 0;
             for (int i = 0; i < classes.length; i++) {
-                int[] possibleWeaponMasteries = getInts(new String[] {"classes", classes[i].get(), "masteries"});
+                int[] possibleWeaponMasteries = GROUPS.getInts("classes", classes[i].get(), "masteries");
                 if (possibleWeaponMasteries.length > 0 && levels[i].get() > 0) {
                     totalMasteries += possibleWeaponMasteries[levels[i].get() - 1];
                 }
@@ -2018,26 +1986,26 @@ public class GameCharacter {
         selectableWeaponMasteries.addListener(_ -> updateAvailableWeaponMasteries.run());
 
         Runnable updateWeaponMasteries = () -> {
-            for (int i = 0; i < maxWeaponMasteries; i++) {
-                if (availableWeaponMasteries.get() <= i && !weaponMasteries[i].get().equals("RANDOM")) {
-                    weaponMasteries[i].set("RANDOM");
+            for (int i = 0; i < MAX_WEAPON_MASTERIES; i++) {
+                if (availableWeaponMasteries.get() <= i && !weaponMasteries[i].get().equals(RANDOM)) {
+                    weaponMasteries[i].set(RANDOM);
                 }
             }
         };
         availableWeaponMasteries.addListener(_ -> updateWeaponMasteries.run());
 
         Runnable updateSelectableWeaponMasteries = () -> {
-            String[] weapons = getAllWeapons();
+            String[] weapons = ITEMS.getAllWeapons();
             List<String> newMasteries = new ArrayList<>();
             for (String weapon : weapons) {
                 for (String prof : weaponProficiencies.getList()) {
-                    String tag = getString(new String[] {"weapon categories", prof, "tag"});
-                    String[] attributes = getStrings(new String[] {"weapon categories", prof, "attributes"});
-                    if (Arrays.asList(ItemManager.getInstance().getStrings(new String[] {weapon, "tags"})).contains(tag)) {
+                    String tag = GROUPS.getString("weapon categories", prof, "tag");
+                    String[] attributes = GROUPS.getStrings("weapon categories", prof, "attributes");
+                    if (Arrays.asList(ITEMS.getStrings(weapon, "tags")).contains(tag)) {
                         boolean hasAttributes = true;
                         for (String attribute : attributes) {
                             hasAttributes = false;
-                            if (Arrays.asList(ItemManager.getInstance().getStrings(new String[] {weapon, "attributes"})).contains(attribute)) {
+                            if (Arrays.asList(ITEMS.getStrings(weapon, "attributes")).contains(attribute)) {
                                 hasAttributes = true;
                                 break;
                             }
@@ -2057,7 +2025,7 @@ public class GameCharacter {
                 }
             }
 
-            newMasteries.add("RANDOM");
+            newMasteries.add(RANDOM);
             selectableWeaponMasteries.setAll(newMasteries);
         };
         for (ObservableString weaponMastery : weaponMasteries) {
@@ -2070,26 +2038,15 @@ public class GameCharacter {
     private void bindLevel() {
         for (int i = 0; i < classes.length; i++) {
             int index = i;
-            levelsShown[index].addListener((newValue) -> {
-                if (newValue != null) {
-                    if (newValue.equals("RANDOM")) {
-                        // Handle the "RANDOM" case explicitly
-                        levels[index].set(0); // Set level to 0 or any default value for "RANDOM"
-                    } else {
-                        int parsedValue = Integer.parseInt(newValue);
-                        levels[index].set(parsedValue); // Update the level property
-                    }
-                } else {
-                    levels[index].set(0); // Set a default value
-                }
-            });
+            // RANDOM (or anything that isn't a number) means level 0
+            levelsShown[index].addListener(v -> levels[index].set(Numbers.parseIntOr(v, 0)));
 
             // Update `levelShown` when `level` changes
             levels[index].addListener((newValue) -> {
                 if (newValue != null) {
                     if (newValue == 0) {
-                        // If level is 0, set `levelShown` to "RANDOM"
-                        levelsShown[index].set("RANDOM");
+                        // If level is 0, set `levelShown` to RANDOM
+                        levelsShown[index].set(RANDOM);
                     } else {
                         // Otherwise, set `levelShown` to the string representation of the level
                         levelsShown[index].set(String.valueOf(newValue));
@@ -2102,7 +2059,7 @@ public class GameCharacter {
     private void bindAbilityBase(int index) {
         Runnable bindSelectableAbilities = () -> {
             List<String> standardList = new ArrayList<>();
-            for (int standard : standardArray) {
+            for (int standard : STANDARD_ARRAY) {
                 standardList.add(String.valueOf(standard));
             }
             for (ObservableString abilityBase : abilityBasesShown) {
@@ -2110,31 +2067,21 @@ public class GameCharacter {
                     standardList.remove(abilityBase.get());
                 }
             }
-            standardList.add("RANDOM");
+            standardList.add(RANDOM);
             selectableAbilities.setAll(standardList);
         };
         bindSelectableAbilities.run();
 
         abilityBasesShown[index].addListener((newValue) -> {
-            if (newValue != null && !newValue.equals("")) {
-                if (newValue.equals("RANDOM")) {
-                    // Handle the "RANDOM" case explicitly
-                    abilityBases[index].set(0);
-                } else {
-                    int parsedValue = Integer.parseInt(newValue);
-                    abilityBases[index].set(parsedValue);
-                }
-            } else {
-                abilityBases[index].set(0); // Set a default value
-            }
-
+            // RANDOM, empty or not a number means "no base score yet"
+            abilityBases[index].set(Numbers.parseIntOr(newValue, 0));
             bindSelectableAbilities.run();
         });
 
         abilityBases[index].addListener((newValue) -> {
             if (newValue != null) {
                 if (newValue == 0) {
-                    abilityBasesShown[index].set("RANDOM");
+                    abilityBasesShown[index].set(RANDOM);
                 } else {
                     abilityBasesShown[index].set(String.valueOf(newValue));
                 }
@@ -2145,21 +2092,21 @@ public class GameCharacter {
     private void bindTraits() {
         Runnable updateTraits = () -> {
             List<Trait> newTraits = new ArrayList<>();
-            String[] traitNames = getStrings(new String[] {"species", species.get(), "traits"});
+            String[] traitNames = GROUPS.getStrings("species", species.get(), "traits");
             if (traitNames != null) {
                 for (String trait : traitNames) {
                     newTraits.add(new Trait(this, trait));
                 }
             }
 
-            traitNames = getStrings(new String[] {"species", species.get(), "lineages", lineage.get(), "traits"});
+            traitNames = GROUPS.getStrings("species", species.get(), "lineages", lineage.get(), "traits");
             if (traitNames != null) {
                 for (String trait : traitNames) {
                     newTraits.add(new Trait(this, trait));
                 }
             }
 
-            traitNames = getStrings(new String[] {"feats", originFeat.get(), "traits"});
+            traitNames = GROUPS.getStrings("feats", originFeat.get(), "traits");
             if (traitNames != null) {
                 for (String trait : traitNames) {
                     newTraits.add(new Trait(this, trait));
@@ -2168,10 +2115,10 @@ public class GameCharacter {
 
             boolean alreadyAdded;
             for (int i = 0; i < classes.length; i++) {
-                traitNames = getStrings(new String[] {"classes", classes[i].get(), "traits"});
+                traitNames = GROUPS.getStrings("classes", classes[i].get(), "traits");
                 if (traitNames != null) {
                     for (String trait : traitNames) {
-                        if (levels[i].get() >= getInt(new String[] {"classes", classes[i].get(), "traits", trait })) {
+                        if (levels[i].get() >= GROUPS.getInt("classes", classes[i].get(), "traits", trait )) {
                             alreadyAdded = false;
                             for (Trait newTrait : newTraits) {
                                 if (newTrait.getName().equals(trait)) {
@@ -2186,10 +2133,10 @@ public class GameCharacter {
                     }
                 }
 
-                traitNames = getStrings(new String[] {"classes", classes[i].get(), "subclasses", subclasses[i].get(), "traits"});
+                traitNames = GROUPS.getStrings("classes", classes[i].get(), "subclasses", subclasses[i].get(), "traits");
                 if (traitNames != null) {
                     for (String trait : traitNames) {
-                        if (levels[i].get() >= getInt(new String[] {"classes", classes[i].get(), "subclasses",subclasses[i].get(), "traits", trait})) {
+                        if (levels[i].get() >= GROUPS.getInt("classes", classes[i].get(), "subclasses",subclasses[i].get(), "traits", trait)) {
                             alreadyAdded = false;
                             for (Trait newTrait : newTraits) {
                                 if (newTrait.getName().equals(trait)) {
@@ -2206,7 +2153,7 @@ public class GameCharacter {
 
                 for (ObservableString feat : feats[i]) {
                     if (possibleFeats.getList().get(i).getList().contains(feat.get())) {
-                        traitNames = getStrings(new String[] {"feats", feat.get(), "traits"});
+                        traitNames = GROUPS.getStrings("feats", feat.get(), "traits");
                         if (traitNames != null) {
                             for (String trait : traitNames) {
                                 alreadyAdded = false;
@@ -2225,23 +2172,34 @@ public class GameCharacter {
                 }
 
                 for (ObservableString fightingStyle : fightingStyles[i]) {
-                    if (!fightingStyle.get().equals("RANDOM")) {
+                    if (!fightingStyle.get().equals(RANDOM)) {
                         newTraits.add(new Trait(this, fightingStyle.get(), levels[i]));
                     }
                 }
             }
 
-            for (Trait trait : traits.getList()) {
-                for (Trait newTrait : newTraits) {
-                    if (trait.equals(newTrait)) {
-                        newTraits.remove(newTrait);
-                        newTraits.add(trait);
-                        break;
-                    }
+            // Keep existing traits (and their remaining charges); dispose of everything not kept,
+            // so dropped traits stop listening to the character
+            List<Trait> result = new ArrayList<>();
+            for (Trait candidate : newTraits) {
+                Trait existing = traits.getList().stream()
+                    .filter(trait -> trait.isSameAs(candidate))
+                    .findFirst()
+                    .orElse(null);
+                if (existing != null && result.stream().noneMatch(trait -> trait == existing)) {
+                    candidate.dispose();
+                    result.add(existing);
+                } else {
+                    result.add(candidate);
+                }
+            }
+            for (Trait old : traits.getList()) {
+                if (result.stream().noneMatch(trait -> trait == old)) {
+                    old.dispose();
                 }
             }
 
-            traits.setAll(newTraits);
+            traits.setAll(result);
         };
 
         species.addListener(_ -> updateTraits.run());
@@ -2267,8 +2225,7 @@ public class GameCharacter {
             for (int j = 0; j < feats[classIndex].length; j++) {
                 int index = j;
                 Runnable updateFeatAbilities = () -> {
-                    String[] featAbilities = getStrings(
-                            new String[] {"feats", feats[classIndex][index].get(), "abilities"});
+                    String[] featAbilities = GROUPS.getStrings("feats", feats[classIndex][index].get(), "abilities");
                     for (int k = 0; k < featsAbilities[classIndex][index].length; k++) {
                         if (k < featAbilities.length) {
                             featsAbilities[classIndex][index][k].set(featAbilities[k]);
@@ -2284,27 +2241,8 @@ public class GameCharacter {
     }
 
     private void bindWeaponProficiencies() {
-        Runnable updateWeaponProficiencies = () -> {
-            weaponProficiencies.clear();
-            List<String> takenWeapons = new ArrayList<>();
-
-            for (int i = 0; i < classes.length; i++) {
-                String cathegory = "extra_weapons";
-                if (i == 0) {
-                    cathegory = "weapons";
-                }
-                String[] weapons = getStrings(new String[] {"classes", classes[i].get(), cathegory});
-                if (weapons != null) {
-                    for (String weapon : weapons) {
-                        if (weapon != null && !takenWeapons.contains(weapon)) {
-                            weaponProficiencies.add(weapon);
-                            takenWeapons.add(weapon);
-                        }
-                    }
-                }
-            }
-        };
-
+        Runnable updateWeaponProficiencies = () ->
+            weaponProficiencies.setAll(collectFromClasses("weapons", "extra_weapons"));
         updateWeaponProficiencies.run();
         for (ObservableString classe : classes) {
             classe.addListener(_ -> updateWeaponProficiencies.run());
@@ -2312,31 +2250,26 @@ public class GameCharacter {
     }
 
     private void bindArmorProficiencies() {
-        Runnable updateArmorProficiencies = () -> {
-            armorProficiencies.clear();
-            List<String> takenArmors = new ArrayList<>();
-
-            for (int i = 0; i < classes.length; i++) {
-                String cathegory = "extra_armors";
-                if (i == 0) {
-                    cathegory = "armors";
-                }
-                String[] armors = getStrings(new String[] {"classes", classes[i].get(), cathegory });
-                if (armors != null) {
-                    for (String armorProficiency : armors) {
-                        if (armorProficiency != null && !takenArmors.contains(armorProficiency)) {
-                            armorProficiencies.add(armorProficiency);
-                            takenArmors.add(armorProficiency);
-                        }
-                    }
-                }
-            }
-        };
-
+        Runnable updateArmorProficiencies = () ->
+            armorProficiencies.setAll(collectFromClasses("armors", "extra_armors"));
         updateArmorProficiencies.run();
         for (ObservableString classe : classes) {
             classe.addListener(_ -> updateArmorProficiencies.run());
         }
+    }
+
+    /** Values of firstClassKey for the first class and otherClassKey for the others, without duplicates. */
+    private List<String> collectFromClasses(String firstClassKey, String otherClassKey) {
+        Set<String> result = new LinkedHashSet<>();
+        for (int i = 0; i < classes.length; i++) {
+            String key = (i == 0) ? firstClassKey : otherClassKey;
+            for (String value : GROUPS.getStrings("classes", classes[i].get(), key)) {
+                if (value != null) {
+                    result.add(value);
+                }
+            }
+        }
+        return new ArrayList<>(result);
     }
 
     private void bindToolProficiencies() {
@@ -2345,26 +2278,26 @@ public class GameCharacter {
             List<String> newTools = new ArrayList<>();
             // in the 2024 rules only one tool proficiency is given for each background.
             // Done like this for future compatibility
-            String tool = getString(new String[] {"backgrounds", background.get(), "tool"});
+            String tool = GROUPS.getString("backgrounds", background.get(), "tool");
             if (tool != null && !takenTools.contains(tool)) {
                 newTools.add(tool);
                 takenTools.add(tool);
-            } else if (tool != null && Arrays.asList(sets).contains(tool)) {
+            } else if (tool != null && SETS.contains(tool)) {
                 newTools.add(tool);
             }
 
             for (int i = 0; i < classes.length; i++) {
-                String cathegory = "extra_tools";
+                String category = "extra_tools";
                 if (i == 0) {
-                    cathegory = "tools";
+                    category = "tools";
                 }
-                String[] tools = getStrings(new String[] {"classes", classes[i].get(), cathegory});
+                String[] tools = GROUPS.getStrings("classes", classes[i].get(), category);
                 if (tools != null) {
                     for (String classTool : tools) {
                         if (classTool != null && !takenTools.contains(classTool)) {
                             newTools.add(classTool);
                             takenTools.add(classTool);
-                        } else if (classTool != null && Arrays.asList(sets).contains(classTool)) {
+                        } else if (classTool != null && SETS.contains(classTool)) {
                             newTools.add(classTool);
                         }
                     }
@@ -2412,14 +2345,14 @@ public class GameCharacter {
             int index = classIndex;
             
             Runnable updateAvailableFightingStyles = () -> {
-                int[] newFightingStyles = getInts(new String[] {"classes", classes[index].get(), "fighting_styles"});
+                int[] newFightingStyles = GROUPS.getInts("classes", classes[index].get(), "fighting_styles");
                 int i = 0;
                 for (int fightingStyle : newFightingStyles) {
                     if (fightingStyle <= levels[index].get()) {
                         i++;
                     }
                 }
-                newFightingStyles = getInts(new String[] {"classes", classes[index].get(), "subclasses", subclasses[index].get(), "fighting_styles"});
+                newFightingStyles = GROUPS.getInts("classes", classes[index].get(), "subclasses", subclasses[index].get(), "fighting_styles");
                 for (int fightingStyle : newFightingStyles) {
                     if (fightingStyle <= levels[index].get()) {
                         i++;
@@ -2436,13 +2369,13 @@ public class GameCharacter {
             availableFightingStyles[index].addListener(
                 (newVal) -> {
                     for (int i = newVal; i < fightingStyles[index].length; i++) {
-                        fightingStyles[index][i].set("RANDOM");
+                        fightingStyles[index][i].set(RANDOM);
                     }
                 });
 
             selectableFightingStyles.getList().add(new CustomObservableList<>());
             Runnable updateSelectableFightingStyles = () -> {
-                List<String> newFightingStyles = new ArrayList<>(Arrays.asList(getStrings(new String[] {"fighting_styles"})));
+                List<String> newFightingStyles = new ArrayList<>(Arrays.asList(GROUPS.getStrings("fighting_styles")));
                 for (int i = 0; i < classes.length; i++) {
                     for (ObservableString fightingStyle : fightingStyles[i]) {
                         if (newFightingStyles.contains(fightingStyle.get())) {
@@ -2452,13 +2385,13 @@ public class GameCharacter {
                 }
                 List<String> removeFightingStyles = new ArrayList<>();
                 for (String fightingStyle : newFightingStyles) {
-                    String[] fightingClasses = getStrings(new String[] {"fighting_styles", fightingStyle, "classes"});
+                    String[] fightingClasses = GROUPS.getStrings("fighting_styles", fightingStyle, "classes");
                     if (fightingClasses.length > 0 && !Arrays.asList(fightingClasses).contains(classes[index].get())) {
                         removeFightingStyles.add(fightingStyle);
                     }
                 }
                 newFightingStyles.removeAll(removeFightingStyles);
-                newFightingStyles.add("RANDOM");
+                newFightingStyles.add(RANDOM);
 
                 selectableFightingStyles.getList().get(index).setAll(newFightingStyles);
             };
@@ -2480,15 +2413,15 @@ public class GameCharacter {
             Runnable updateSelectableFeats = () -> {
                 List<String> newFeats = new ArrayList<>();
 
-                String[] selectableFeatsTotal = getSelectableFeats();
+                String[] selectableFeatsTotal = GROUPS.getSelectableFeats();
                 for (String feat : selectableFeatsTotal) {
-                    int[] stats = getInts(new String[] {"feats", feat, "stats"});
-                    Boolean magic = getBoolean(new String[] {"feats", feat, "magic"});
-                    String[] proficienciesArmor = getStrings(new String[] {"feats", feat, "armorProficiencies"});
-                    String type = getString(new String[] {"feats", feat, "type"});
-                    Boolean valid = true;
+                    int[] stats = GROUPS.getInts("feats", feat, "stats");
+                    boolean magic = GROUPS.getBoolean("feats", feat, "magic");
+                    String[] proficienciesArmor = GROUPS.getStrings("feats", feat, "armorProficiencies");
+                    String type = GROUPS.getString("feats", feat, "type");
+                    boolean valid = true;
 
-                    Boolean found;
+                    boolean found;
                     for (String proficiency : proficienciesArmor) {
                         found = false;
                         for (String obsStr : armorProficiencies.getList()) {
@@ -2518,13 +2451,13 @@ public class GameCharacter {
                         valid = false;
                     }
 
-                    if (magic && (getInt(new String[] {"classes", classes[index].get(), "spell_levels"}) == 0 && getInt(new String[] {"classes", classes[index].get(), "subclasses", subclasses[index].get(), "spell_levels"}) == 0)) {
+                    if (magic && (GROUPS.getInt("classes", classes[index].get(), "spell_levels") == 0 && GROUPS.getInt("classes", classes[index].get(), "subclasses", subclasses[index].get(), "spell_levels") == 0)) {
                         valid = false;
                     }
 
-                    Boolean epicBoon = false;
+                    boolean epicBoon = false;
                     for (ObservableString actualFeat : feats[index]) {
-                        if (getString(new String[] {"feats", actualFeat.get(), "type"}).equals("EPIC_BOON")
+                        if (GROUPS.getString("feats", actualFeat.get(), "type").equals(EPIC_BOON)
                                 && !actualFeat.get().equals(feat)) {
                             epicBoon = true;
                             break;
@@ -2533,8 +2466,8 @@ public class GameCharacter {
 
                     if (!feat.equals(originFeat.get())
                             && (valid || type.equals("ORIGIN"))
-                            && levels[index].get() >= getInt(new String[] {"feats", feat, "level"})
-                            && (!type.equals("EPIC_BOON") || !epicBoon)) {
+                            && levels[index].get() >= GROUPS.getInt("feats", feat, "level")
+                            && (!type.equals(EPIC_BOON) || !epicBoon)) {
                         newFeats.add(feat);
                     }
                 }
@@ -2546,20 +2479,20 @@ public class GameCharacter {
                     for (int i = 0; i < classes.length; i++) {
                         for (ObservableString feat : feats[i]) {
                             if (newFeat.equals(feat.get())
-                                    && !getBoolean(new String[] {"feats", feat.get(), "repeatable"})) {
+                                    && !GROUPS.getBoolean("feats", feat.get(), "repeatable")) {
                                 removeFeats.add(newFeat);
                             }
                         }
                     }
 
                     if (originFeat.get().equals(newFeat)
-                            && !getBoolean(new String[] {"feats", newFeat, "repeatable"})) {
+                            && !GROUPS.getBoolean("feats", newFeat, "repeatable")) {
                         removeFeats.add(newFeat);
                     }
                 }
                 newFeats.removeAll(removeFeats);
 
-                newFeats.add("RANDOM");
+                newFeats.add(RANDOM);
                 selectableFeats.getList().get(index).setAll(newFeats);
             };
 
@@ -2580,11 +2513,11 @@ public class GameCharacter {
         classes[0].addListener((newVal) -> {
             classEquipment[0].set(newVal);
 
-            String[] equipments = getStrings(new String[] {"classes", newVal, "equipment"});
+            String[] equipments = GROUPS.getStrings("classes", newVal, "equipment");
 
             for (int i = 1; i < classEquipment.length; i++) {
                 if (i - 1 < equipments.length) {
-                    classEquipment[i].set("RANDOM");
+                    classEquipment[i].set(RANDOM);
                 } else {
                     classEquipment[i].set("");
                 }
@@ -2596,11 +2529,11 @@ public class GameCharacter {
         background.addListener((newVal) -> {
             backgroundEquipment[0].set(newVal);
 
-            String[] equipments = getStrings(new String[] {"backgrounds", newVal, "equipment"});
+            String[] equipments = GROUPS.getStrings("backgrounds", newVal, "equipment");
 
             for (int i = 1; i < backgroundEquipment.length; i++) {
                 if (i - 1 < equipments.length) {
-                    backgroundEquipment[i].set("RANDOM");
+                    backgroundEquipment[i].set(RANDOM);
                 } else {
                     backgroundEquipment[i].set("");
                 }
@@ -2612,23 +2545,25 @@ public class GameCharacter {
         Runnable updateProficiencies = () -> {
             List<String> newTools = new ArrayList<>();
             for (String equipment : toolProficiencies.getList()) {
-                if (!Arrays.asList(sets).contains(equipment)) {
+                if (!SETS.contains(equipment)) {
                     newTools.add(equipment);
                 }
             }
             for (Proficiency choice : choiceToolProficiencies.getList()) {
-                if (!choice.getName().equals("RANDOM")) {
+                if (!choice.getName().equals(RANDOM)) {
                     newTools.add(choice.getName());
                 }
             }
             totalToolProficiencies.setAll(newTools);
         };
 
+        // One listener per current choice: drop the old ones before binding the new list
+        List<Runnable> choiceSubscriptions = new ArrayList<>();
         Runnable bindChoiceProficiencies = () -> {
+            choiceSubscriptions.forEach(Runnable::run);
+            choiceSubscriptions.clear();
             for (Proficiency choice : choiceToolProficiencies.getList()) {
-                choice.getNameProperty().addListener((_) -> {
-                    updateProficiencies.run();
-                });
+                choiceSubscriptions.add(choice.getNameProperty().addListener(_ -> updateProficiencies.run()));
             }
         };
 
@@ -2636,18 +2571,16 @@ public class GameCharacter {
             List<Proficiency> newChoices = new ArrayList<>();
             List<String> newTools = new ArrayList<>();
             for (String equipment : toolProficiencies.getList()) {
-                if (Arrays.asList(sets).contains(equipment)) {
-                    newChoices.add(new Proficiency("RANDOM", equipment));
+                if (SETS.contains(equipment)) {
+                    newChoices.add(new Proficiency(RANDOM, equipment));
                 } else {
                     newTools.add(equipment);
                 }
             }
 
-            bindChoiceProficiencies.run();
-
             for (Proficiency choice : choiceToolProficiencies.getList()) {
                 for (Proficiency newChoice : newChoices) {
-                    if (newChoice.getStrings().equals(choice.getStrings()) && !choice.getName().equals("RANDOM")) {
+                    if (newChoice.getGroup().equals(choice.getGroup()) && !choice.getName().equals(RANDOM)) {
                         newChoice.setName(choice.getName());
                         newTools.add(choice.getName());
                     }
@@ -2665,110 +2598,124 @@ public class GameCharacter {
     }
 
     private void bindSpells() {
-        for (ObservableString _ : classes) {
+        for (int i = 0; i < classes.length; i++) {
             selectableSpells.getList().add(new CustomObservableList<>());
             selectableCantrips.getList().add(new CustomObservableList<>());
         }
 
+        // Slots depend on every class, and every class's list depends on the slots: rebuild everything together
+        Runnable updateSpells = () -> {
+            int maxSpellLevel = updateSpellSlots();
+            for (int i = 0; i < classes.length; i++) {
+                updateSelectableSpells(i, maxSpellLevel);
+            }
+        };
+
         for (int i = 0; i < classes.length; i++) {
-            int index = i;
+            classes[i].addListener(_ -> updateSpells.run());
+            subclasses[i].addListener(_ -> updateSpells.run());
+            levels[i].addListener(_ -> updateSpells.run());
+            // bindSpellcastingAbility runs after this binder, so listen to the ability too
+            spellcastingAbilities[i].addListener(_ -> updateSpells.run());
+        }
+    }
 
-            Runnable updateSpells = () -> {
-                // TODO: redundant, turn into a property (maximum level too)
-                int magicLevels = 0;
-                float halfLevels = 0;
-                float thirdLevels = 0;
-                int[] classSlots = new int[9];
-                int[] subclassSlots = new int[9];
-                for (int j = 0; j < classSlots.length; j++) {
-                    classSlots[j] = 0;
-                    subclassSlots[j] = 0;
-                }
+    /** Recomputes the character's spell slots and returns the highest slot level available. */
+    private int updateSpellSlots() {
+        int fullLevels = 0;
+        double halfLevels = 0;
+        double thirdLevels = 0;
+        int[] extraSlots = new int[spellSlots.length];
 
-                for (int j = 0; j < classes.length; j++) {
-                    switch (getInt(new String[] {"classes", classes[j].get(), "spell_levels"})) {
-                        case 1 -> magicLevels += levels[j].get(); // Full magic class
-                        case 2 -> halfLevels += levels[j].get() / 2.0; // Only get half the spell levels
-                        case 3 -> thirdLevels += levels[j].get() / 3.0; // Only get third the spell levels
-                    }
+        for (int j = 0; j < classes.length; j++) {
+            int level = levels[j].get();
+            if (level == 0) {
+                continue;
+            }
+            String classe = classes[j].get();
+            String subclass = subclasses[j].get();
 
-                    switch (getInt(new String[] {"classes", classes[j].get(), "subclasses", subclasses[j].get(), "spell_levels"})) {
-                        case 1 -> magicLevels += levels[j].get(); // Full magic class
-                        case 2 -> halfLevels += levels[j].get() / 2.0; // Only get half the spell levels
-                        case 3 -> thirdLevels += levels[j].get() / 3.0; // Only get third the spell levels
-                    }
-
-                    int[] classSlot = getInts(new String[] {"classes", classes[j].get(), "spell_slots", String.valueOf(levels[j].get())});
-                    int[] subclassSlot = getInts(new String[] {"classes", classes[j].get(), "subclasses", subclasses[j].get(), "spell_slots", String.valueOf(levels[j].get())});
-                    
-                    for (int si = 0; si < classSlot.length && si < classSlots.length; si++) {
-                        classSlots[si] += classSlot[si];
-                    }
-                    for (int si = 0; si < subclassSlot.length && si < subclassSlots.length; si++) {
-                        subclassSlots[si] += subclassSlot[si];
-                    }
-                }
-
-                int magicLevel = magicLevels + (int) Math.ceil(halfLevels) + (int) Math.ceil(thirdLevels);
-                int[] slots = getInts(new String[] {"spell_slots", String.valueOf(magicLevel)});
-                for (int si = 0; si < slots.length; si++) {
-                    slots[si] += classSlots[si];
-                    slots[si] += subclassSlots[si];
-                }
-
-                selectableSpells.getList().get(index).clear();
-                selectableCantrips.getList().get(index).clear();
-
-                int maximumLevel = 0;
-                for (int j = 0; j < spellSlots.length; j++) {
-                    int oldSlots = spellSlots[j].get();
-                    if (slots[j] > oldSlots && availableSpellSlots[j].get() < slots[j]) {
-                        availableSpellSlots[j].set(availableSpellSlots[j].get() + slots[j] - oldSlots);
-                    }
-                    spellSlots[j].set(slots[j]);
-                    if (slots[j] > 0) {
-                        maximumLevel++;
-                    }
-                }
-
-                String[] spellsList = getAllSpells();
-                for (String spell : spellsList) {
-                    int spellLevel = getSpellInt(new String[] {spell, "level"});
-                    String[] acceptedClasses = getSpellGroup(new String[] {spell, "lists"});
-
-                    String magicClass = classes[index].get();
-                    String classClass = getString(new String[] {"classes", classes[index].get(), "spell_class"});
-                    if (classClass != null && !classClass.equals("")) {
-                        magicClass = classClass;
-                    }
-                    Boolean hasSubclass = false;
-                    String subclassClass = getString(new String[] {"classes", classes[index].get(), "subclasses", subclasses[index].get(), "spell_class"});
-                    if (subclassClass != null && !subclassClass.equals("")) {
-                        magicClass = subclassClass;
-                        hasSubclass = true;
-                    }
-
-                    if (spellLevel <= maximumLevel && Arrays.asList(acceptedClasses).contains(magicClass)) {
-                        if (spellLevel > 0 && !hasSubclass) {
-                            selectableSpells.getList().get(index).add(new Spell(spell,
-                                    getString(new String[] {"classes", classes[index].get(), "change"}),
-                                    new String[0], getAbilityIndex(spellcastingAbilities[index].get()),
-                                    getBoolean(new String[] {"classes", classes[index].get(), "limited"})));
-                        } else if (spellLevel > 0) {
-                            selectableSpells.getList().get(index).add(new Spell(spell,
-                                    getString(new String[] {"classes", classes[index].get(), "subclasses", subclasses[index].get(), "change"}),
-                                    new String[0], getAbilityIndex(spellcastingAbilities[index].get()),
-                                    getBoolean(new String[] {"classes", classes[index].get(), "subclasses", subclasses[index].get(), "limited"})));
-                        } else if (levels[index].get() >= 1) {
-                            selectableCantrips.getList().get(index).add(new Spell(spell, "LEVEL_UP", new String[0],
-                                    getAbilityIndex(spellcastingAbilities[index].get()), true));
-                        }
-                    }
-                }
+            int[] casterTypes = {
+                GROUPS.getInt("classes", classe, "spell_levels"),
+                GROUPS.getInt("classes", classe, "subclasses", subclass, "spell_levels")
             };
-            classes[index].addListener(_ -> updateSpells.run());
-            subclasses[index].addListener(_ -> updateSpells.run());
-            levels[index].addListener(_ -> updateSpells.run());
+            for (int type : casterTypes) {
+                switch (type) {
+                    case 1 -> fullLevels += level; // Full caster
+                    case 2 -> halfLevels += level / 2.0; // Half caster
+                    case 3 -> thirdLevels += level / 3.0; // Third caster
+                    default -> { }
+                }
+            }
+            addInto(extraSlots, GROUPS.getInts("classes", classe, "spell_slots", String.valueOf(level)));
+            addInto(extraSlots, GROUPS.getInts("classes", classe, "subclasses", subclass, "spell_slots", String.valueOf(level)));
+        }
+
+        int casterLevel = fullLevels + (int) Math.ceil(halfLevels) + (int) Math.ceil(thirdLevels);
+        // copyOf pads to 9 levels in case the data row is shorter
+        int[] slots = Arrays.copyOf(GROUPS.getInts("spell_slots", String.valueOf(casterLevel)), spellSlots.length);
+        addInto(slots, extraSlots);
+
+        int maxSpellLevel = 0;
+        for (int j = 0; j < spellSlots.length; j++) {
+            int gained = slots[j] - spellSlots[j].get();
+            if (gained > 0) {
+                availableSpellSlots[j].set(Math.min(availableSpellSlots[j].get() + gained, slots[j]));
+            } else if (availableSpellSlots[j].get() > slots[j]) {
+                availableSpellSlots[j].set(slots[j]);
+            }
+            spellSlots[j].set(slots[j]);
+            if (slots[j] > 0) {
+                maxSpellLevel = j + 1;
+            }
+        }
+        return maxSpellLevel;
+    }
+
+    private void updateSelectableSpells(int index, int maxSpellLevel) {
+        String classe = classes[index].get();
+        String subclass = subclasses[index].get();
+        int ability = getAbilityIndex(spellcastingAbilities[index].get());
+
+        // Which spell list this class uses: its own name, its spell_class, or its subclass's spell_class
+        String spellList = classe;
+        String classList = GROUPS.getString("classes", classe, "spell_class");
+        if (!classList.isEmpty()) {
+            spellList = classList;
+        }
+        String subclassList = GROUPS.getString("classes", classe, "subclasses", subclass, "spell_class");
+        boolean fromSubclass = !subclassList.isEmpty();
+        if (fromSubclass) {
+            spellList = subclassList;
+        }
+
+        String change = fromSubclass
+            ? GROUPS.getString("classes", classe, "subclasses", subclass, "change")
+            : GROUPS.getString("classes", classe, "change");
+        boolean limited = fromSubclass
+            ? GROUPS.getBoolean("classes", classe, "subclasses", subclass, "limited")
+            : GROUPS.getBoolean("classes", classe, "limited");
+
+        List<Spell> newSpells = new ArrayList<>();
+        List<Spell> newCantrips = new ArrayList<>();
+        for (String spell : SPELLS.getAllSpells()) {
+            int spellLevel = SPELLS.getInt(spell, "level");
+            if (spellLevel > maxSpellLevel || !Arrays.asList(SPELLS.getStrings(spell, "lists")).contains(spellList)) {
+                continue;
+            }
+            if (spellLevel > 0) {
+                newSpells.add(new Spell(spell, change, new String[0], ability, limited));
+            } else if (levels[index].get() >= 1) {
+                newCantrips.add(new Spell(spell, "LEVEL_UP", new String[0], ability, true));
+            }
+        }
+        selectableSpells.getList().get(index).setAll(newSpells);
+        selectableCantrips.getList().get(index).setAll(newCantrips);
+    }
+
+    private static void addInto(int[] target, int[] source) {
+        for (int i = 0; i < Math.min(target.length, source.length); i++) {
+            target[i] += source[i];
         }
     }
 
@@ -2776,14 +2723,14 @@ public class GameCharacter {
         for (int i = 0; i < classes.length; i++) {
             int index = i;
             Runnable updateMaxSpells = () -> {
-                int[] spellsPerLevel = (getInts(new String[] {"classes", classes[index].get(), "subclasses", subclasses[index].get(), "prepared"}));
-                int[] cantripsPerLevel = (getInts(new String[] {"classes", classes[index].get(), "subclasses", subclasses[index].get(), "cantrips"}));
+                int[] spellsPerLevel = (GROUPS.getInts("classes", classes[index].get(), "subclasses", subclasses[index].get(), "prepared"));
+                int[] cantripsPerLevel = (GROUPS.getInts("classes", classes[index].get(), "subclasses", subclasses[index].get(), "cantrips"));
 
                 if (spellsPerLevel.length == 0) {
-                    spellsPerLevel = (getInts(new String[] {"classes", classes[index].get(), "prepared"}));
+                    spellsPerLevel = (GROUPS.getInts("classes", classes[index].get(), "prepared"));
                 }
                 if (cantripsPerLevel.length == 0) {
-                    cantripsPerLevel = (getInts(new String[] {"classes", classes[index].get(), "cantrips"}));
+                    cantripsPerLevel = (GROUPS.getInts("classes", classes[index].get(), "cantrips"));
                 }
                 if (levels[index].get() > 0) {
                     if (spellsPerLevel.length > 0) {
@@ -2812,9 +2759,9 @@ public class GameCharacter {
             int index = i;
 
             Runnable setSpellcastingAbility = () -> {
-                String spellcastingAbility = getString(new String[] {"classes", classes[index].get(), "subclasses", subclasses[index].get(), "spellcasting"});
+                String spellcastingAbility = GROUPS.getString("classes", classes[index].get(), "subclasses", subclasses[index].get(), "spellcasting");
                 if (spellcastingAbility.equals("")) {
-                    spellcastingAbility = getString(new String[] {"classes", classes[index].get(), "spellcasting"});
+                    spellcastingAbility = GROUPS.getString("classes", classes[index].get(), "spellcasting");
                 }
 
                 if (spellcastingAbility.equals("")) {
@@ -2832,8 +2779,8 @@ public class GameCharacter {
             });
 
             Runnable updateSpellcastingAbility = () -> {
-                for (int j = 0; j < abilityNames.length; j++) {
-                    if (abilityNames[j].equals(spellcastingAbilities[index].get())) {
+                for (int j = 0; j < ABILITY_NAMES.length; j++) {
+                    if (ABILITY_NAMES[j].equals(spellcastingAbilities[index].get())) {
                         spellcastingAbilityModifiers[index].set(abilityModifiers[j].get());
                         spellcastingAttackModifiers[index].set(abilityModifiers[j].get() + proficiencyBonus.get());
                         spellcastingSaveDCs[index].set(8 + spellcastingAttackModifiers[index].get());
@@ -2843,7 +2790,7 @@ public class GameCharacter {
             };
             spellcastingAbilities[index].addListener(_ -> updateSpellcastingAbility.run());
             proficiencyBonus.addListener(_ -> updateSpellcastingAbility.run());
-            for (int j = 0; j < abilityNames.length; j++) {
+            for (int j = 0; j < ABILITY_NAMES.length; j++) {
                 abilityModifiers[j].addListener(_ -> updateSpellcastingAbility.run());
             }
         }
@@ -2853,7 +2800,7 @@ public class GameCharacter {
         for (int i = 0; i < classes.length; i++) {
             int index = i;
             classes[index].addListener(_ -> {
-                subclasses[index].set("RANDOM");
+                subclasses[index].set(RANDOM);
             });
         }
     }
@@ -2890,8 +2837,8 @@ public class GameCharacter {
                 return;
             } else {
                 for (String prof : weaponProficiencies.getList()) {
-                    String tag = getString(new String[] {"weapon categories", prof, "tag"});
-                    String[] attributes = getStrings(new String[] {"weapon categories", prof, "attributes"});
+                    String tag = GROUPS.getString("weapon categories", prof, "tag");
+                    String[] attributes = GROUPS.getStrings("weapon categories", prof, "attributes");
                     if (Arrays.asList(mainHand.get().getTags()).contains(tag)) {
                         boolean hasAttributes = true;
                         for (String attribute : attributes) {
@@ -2915,8 +2862,8 @@ public class GameCharacter {
 
         Runnable updateOffHand = () -> {
             for (String prof : weaponProficiencies.getList()) {
-                String tag = getString(new String[] {"weapon categories", prof, "tag"});
-                String[] attributes = getStrings(new String[] {"weapon categories", prof, "attributes"});
+                String tag = GROUPS.getString("weapon categories", prof, "tag");
+                String[] attributes = GROUPS.getStrings("weapon categories", prof, "attributes");
                 if (Arrays.asList(offHand.get().getTags()).contains(tag)) {
                     boolean hasAttributes = true;
                     for (String attribute : attributes) {
@@ -2938,49 +2885,37 @@ public class GameCharacter {
         offHand.addListener(_ -> updateOffHand.run());
     }
 
-    // Helpers
-    private String[] getStrings(String[] group) {
-        return GroupManager.getInstance().getStrings(group);
+    // Random helpers
+
+    private static int randomInt(int bound) {
+        return ThrowManager.getInstance().nextInt(bound);
     }
 
-    private String getString(String[] group) {
-        return GroupManager.getInstance().getString(group);
+    /** A random option, ignoring RANDOM, empty and null entries; null if nothing is left. */
+    private static String pickRandom(Collection<String> options) {
+        List<String> valid = options.stream()
+            .filter(option -> option != null && !option.isEmpty() && !option.equals(RANDOM))
+            .toList();
+        return valid.isEmpty() ? null : valid.get(randomInt(valid.size()));
     }
 
-    private int getInt(String[] group) {
-        return GroupManager.getInstance().getInt(group);
+    /** If target is still RANDOM, replaces it with a random valid option (when there is one). */
+    private static void fillIfRandom(ObservableString target, Collection<String> options) {
+        if (!RANDOM.equals(target.get())) {
+            return;
+        }
+        String pick = pickRandom(options);
+        if (pick != null) {
+            target.set(pick);
+        }
     }
 
-    private int[] getInts(String[] group) {
-        return GroupManager.getInstance().getInts(group);
-    }
-
-    private String[] getSelectableFeats() {
-        return GroupManager.getInstance().getSelectableFeats();
-    }
-
-    private Boolean getBoolean(String[] group) {
-        return GroupManager.getInstance().getBoolean(group);
-    }
-
-    private String[] getAllSpells() {
-        return SpellManager.getInstance().getAllSpells();
-    }
- 
-    private int getSpellInt(String[] group) {
-        return SpellManager.getInstance().getSpellInt(group);
-    }
-
-    private String[] getSpellGroup(String[] group) {
-        return SpellManager.getInstance().getSpellGroup(group);
-    }
-
-    private String[] getAllWeapons() {
-        return ItemManager.getInstance().getAllWeapons();
+    private static List<String> valuesOf(ObservableString[] observables) {
+        return Arrays.stream(observables).map(ObservableString::get).toList();
     }
 
     public void addItem(String item) {
-        ItemManager.getInstance().addItem(this, item);
+        ITEMS.addItem(this, item);
     }
 
     public GameCharacter duplicate() {
@@ -3064,10 +2999,10 @@ public class GameCharacter {
         for (int i = 0; i < moneys.length; i++) {
             copy.moneys[i].set(this.moneys[i].get());
         }
-        for (int i = 0; i < 9; i++) {
+        for (int i = 0; i < SPELL_LEVELS; i++) {
             copy.availableSpellSlots[i].set(availableSpellSlots[i].get());
         }
-        for (int i = 0; i < maxWeaponMasteries; i++) {
+        for (int i = 0; i < MAX_WEAPON_MASTERIES; i++) {
             copy.weaponMasteries[i].set(this.weaponMasteries[i].get());
         }
         copy.mainHand.set(mainHand.get());
@@ -3106,47 +3041,16 @@ public class GameCharacter {
     }
 
     public void fill(boolean firstTime) {
-        if (gender.get().equals("RANDOM")) {
-            String[] availableGenders = getStrings(new String[] {"genders"});
-            gender.set(availableGenders[(int) (Math.random() * availableGenders.length)]);
-        }
+        fillIfRandom(gender, List.of(GROUPS.getStrings("genders")));
 
-        if (languageOne.get().equals("RANDOM")) {
-            String[] availableLanguages = getStrings(new String[] {"common_languages"});
-            List<String> langList = new ArrayList<>(Arrays.asList(availableLanguages));
-            if (!languageTwo.get().equals("RANDOM")) {
-                langList.remove(languageTwo.get());
-            }
-            languageOne.set(langList.get((int) (Math.random() * langList.size())));
-        }
+        List<String> languages = List.of(GROUPS.getStrings("common_languages"));
+        fillIfRandom(languageOne, languages.stream().filter(l -> !l.equals(languageTwo.get())).toList());
+        fillIfRandom(languageTwo, languages.stream().filter(l -> !l.equals(languageOne.get())).toList());
 
-        if (languageTwo.get().equals("RANDOM")) {
-            String[] availableLanguages = getStrings(new String[] {"common_languages"});
-            List<String> langList = new ArrayList<>(Arrays.asList(availableLanguages));
-            if (!languageOne.get().equals("RANDOM")) {
-                langList.remove(languageOne.get());
-            }
-            languageTwo.set(langList.get((int) (Math.random() * langList.size())));
-        }
-
-        if (classes[0].get().equals("RANDOM")) {
-            classes[0].set(mainClasses.getList().get((int) (Math.random() * (mainClasses.size() - 1) + 1)));
-        }
-
-        if (species.get().equals("RANDOM")) {
-            String[] availableSpecies = getStrings(new String[] {"species"});
-            species.set(availableSpecies[(int) (Math.random() * availableSpecies.length)]);
-        }
-
-        if (background.get().equals("RANDOM")) {
-            String[] availableBackgrounds = getStrings(new String[] {"backgrounds"});
-            background.set(availableBackgrounds[(int) (Math.random() * availableBackgrounds.length)]);
-        }
-
-        if (alignment.get().equals("RANDOM")) {
-            String[] availableAlignments = getStrings(new String[] {"alignments"});
-            alignment.set(availableAlignments[(int) (Math.random() * availableAlignments.length)]);
-        }
+        fillIfRandom(classes[0], mainClasses.getList());
+        fillIfRandom(species, List.of(GROUPS.getStrings("species")));
+        fillIfRandom(background, List.of(GROUPS.getStrings("backgrounds")));
+        fillIfRandom(alignment, List.of(GROUPS.getStrings("alignments")));
 
         fillLater(firstTime);
     }
@@ -3155,11 +3059,8 @@ public class GameCharacter {
         switch (generationMethod.get()) {
             case "STANDARD_ARRAY" -> {
                 for (ObservableString abilityBaseShown : abilityBasesShown) {
-                    if (abilityBaseShown.get().equals("RANDOM")) {
-                        int randomIndex = (int) (Math.random() * (selectableAbilities.size() - 1));
-                        String score = selectableAbilities.getList().get(randomIndex);
-                        abilityBaseShown.set(score);
-                    }
+                    // selectableAbilities shrinks after each pick, so every score is used once
+                    fillIfRandom(abilityBaseShown, selectableAbilities.getList());
                 }
             }
             case "POINT_BUY" -> {
@@ -3172,24 +3073,24 @@ public class GameCharacter {
                         }
                     }
                     if (!candidates.isEmpty()) {
-                        int chosen = candidates.get((int) (Math.random() * candidates.size()));
+                        int chosen = candidates.get(randomInt(candidates.size()));
                         abilityBases[chosen].set(abilityBases[chosen].get() + 1);
                     }
                 } while (!candidates.isEmpty());
             }
-            case "RANDOM" -> {
+            case RANDOM -> {
                 for (int i = 0; i < abilityBasesShown.length; i++) {
-                    if (abilityBasesShown[i].get().equals("RANDOM")) {
+                    if (abilityBasesShown[i].get().equals(RANDOM)) {
                         abilityBases[i].set(ThrowManager.getInstance().rollFourDropLowest());
                     }
                 }
             }
         }
-        generationMethod.set("CUSTOM");
+        generationMethod.set(CUSTOM);
 
         while (givenBonuses.get() < 3) {
-            int randomIndex = (int) (Math.random() * abilityBases.length);
-            int oneOrTwo = (int) (Math.random() * 2);
+            int randomIndex = randomInt(abilityBases.length);
+            int oneOrTwo = randomInt(2);
             if (givenBonuses.get() > 1) {
                 oneOrTwo = 0;
             }
@@ -3205,164 +3106,81 @@ public class GameCharacter {
         }
 
         for (int i = 1; i < classes.length; i++) {
-            if (classes[i].get().equals("RANDOM") && selectableClasses.size() > 1) {
-                classes[i].set(selectableClasses.getList().get((int) (Math.random() * (selectableClasses.size() - 1)) + 1));
-            } else if (selectableClasses.size() == 0) {
-                classes[i].set("NONE");
+            if (classes[i].get().equals(RANDOM)) {
+                fillIfRandom(classes[i], selectableClasses.getList());
+                if (classes[i].get().equals(RANDOM)) {
+                    classes[i].set(NONE); // no class qualifies for multiclassing
+                }
+            } else if (selectableClasses.isEmpty()) {
+                classes[i].set(NONE);
             }
         }
 
         int requiredLevels = 0;
         for (int i = 0; i < classes.length; i++) {
-            if (!classes[i].get().equals("NONE") && levelsShown[i].get().equals("RANDOM")) {
+            if (!classes[i].get().equals(NONE) && levelsShown[i].get().equals(RANDOM)) {
                 requiredLevels++;
             }
         }
         for (int i = 0; i < classes.length; i++) {
             int index = i;
-            if (!classes[index].get().equals("NONE") && levelsShown[index].get().equals("RANDOM")) {
-                int randomLevel = (int) (Math.random() * (20 - totalLevel.get() - requiredLevels + 1)) + 1;
+            if (!classes[index].get().equals(NONE) && levelsShown[index].get().equals(RANDOM)) {
+                int randomLevel = randomInt(20 - totalLevel.get() - requiredLevels + 1) + 1;
                 levelsShown[index].set(String.valueOf(randomLevel));
                 requiredLevels--;
             }
 
-            if (subclasses[index].get().equals("RANDOM")) {
-                // Filter out empty subclasses
-                List<String> validSubclasses = new ArrayList<>();
-                for (String subclassOption : selectableSubclasses.getList().get(index).getList()) {
-                    if (!subclassOption.isEmpty()) {
-                        validSubclasses.add(subclassOption);
-                    }
-                }
-                if (!validSubclasses.isEmpty()) {
-                    subclasses[index].set(validSubclasses.get((int) (Math.random() * (validSubclasses.size() - 1))));
-                }
-            }
+            fillIfRandom(subclasses[index], selectableSubclasses.getList().get(index).getList());
         }
 
-        if (lineage.get().equals("RANDOM")) {
-            // Filter out empty lineages
-            List<String> validLineages = new ArrayList<>();
-            for (ObservableString lineageOption : selectableLineages) {
-                if (!lineageOption.get().isEmpty()) {
-                    validLineages.add(lineageOption.get());
-                }
-            }
-            if (!validLineages.isEmpty()) {
-                lineage.set(validLineages.get((int) (Math.random() * validLineages.size())));
-            }
-        }
-
-        if (size.get().equals("RANDOM")) {
-            // Filter out empty sizes
-            List<String> validSizes = new ArrayList<>();
-            for (ObservableString sizeOption : selectableSizes) {
-                if (!sizeOption.get().isEmpty()) {
-                    validSizes.add(sizeOption.get());
-                }
-            }
-            if (!validSizes.isEmpty()) {
-                size.set(validSizes.get((int) (Math.random() * validSizes.size())));
-            }
-        }
+        fillIfRandom(lineage, valuesOf(selectableLineages));
+        fillIfRandom(size, valuesOf(selectableSizes));
 
         for (int i = 0; i < availableWeaponMasteries.get(); i++) {
-            if (weaponMasteries[i].get().equals("RANDOM") && selectableWeaponMasteries.size() > 1) {
-                weaponMasteries[i].set(selectableWeaponMasteries.getList().get((int) (Math.random() * (selectableWeaponMasteries.size() - 1))));
-            }
+            fillIfRandom(weaponMasteries[i], selectableWeaponMasteries.getList());
         }
 
         for (int k = 0; k < classes.length; k++) {
             int classIndex = k;
-            for (int i = 0; i < feats[classIndex].length; i++) {
-                if (feats[classIndex][i].get().equals("RANDOM") && availableFeats[classIndex].get() > i) {
-                    if (!selectableFeats.isEmpty()) {
-                        feats[classIndex][i].set(selectableFeats.getList().get(classIndex).getList().get((int) (Math.random() * (selectableFeats.getList().get(classIndex).size() - 1))));
-                    }
-                } else if (availableFeats[classIndex].get() <= i) {
-                    break;
-                }
+            for (int i = 0; i < availableFeats[classIndex].get() && i < feats[classIndex].length; i++) {
+                fillIfRandom(feats[classIndex][i], selectableFeats.getList().get(classIndex).getList());
             }
 
-            for (int i = 0; i < feats[classIndex].length; i++) {
-                if (featOnes[classIndex][i].get().equals("RANDOM") && availableFeats[classIndex].get() > i) {
-                    ObservableString[] featAbilities = featsAbilities[classIndex][i];
-                    // Filter out empty strings
-                    List<String> validAbilities = new ArrayList<>();
-                    for (ObservableString ability : featAbilities) {
-                        if (!ability.get().isEmpty()) {
-                            validAbilities.add(ability.get());
-                        }
-                    }
-                    if (!validAbilities.isEmpty()) {
-                        featOnes[classIndex][i].set(validAbilities.get((int) (Math.random() * validAbilities.size())));
-                    }
-                }
-
-                if (featTwos[classIndex][i].get().equals("RANDOM") && availableFeats[classIndex].get() > i) {
-                    ObservableString[] featAbilities = featsAbilities[classIndex][i];
-                    // Filter out empty strings
-                    List<String> validAbilities = new ArrayList<>();
-                    for (ObservableString ability : featAbilities) {
-                        if (!ability.get().isEmpty()) {
-                            validAbilities.add(ability.get());
-                        }
-                    }
-                    if (!validAbilities.isEmpty()) {
-                        featTwos[classIndex][i].set(validAbilities.get((int) (Math.random() * validAbilities.size())));
-                    }
-                }
+            for (int i = 0; i < availableFeats[classIndex].get() && i < feats[classIndex].length; i++) {
+                List<String> featAbilities = valuesOf(featsAbilities[classIndex][i]);
+                fillIfRandom(featOnes[classIndex][i], featAbilities);
+                fillIfRandom(featTwos[classIndex][i], featAbilities);
             }
 
-            for (int i = 0; i < fightingStyles[classIndex].length; i++) {
-                if (fightingStyles[classIndex][i].get().equals("RANDOM") && availableFightingStyles[classIndex].get() > i) {
-                    if (!selectableFightingStyles.isEmpty()) {
-                        fightingStyles[classIndex][i].set(selectableFightingStyles.getList().get(classIndex).getList().get((int) (Math.random() * (selectableFightingStyles.getList().get(classIndex).size() - 1))));
-                    }
-                } else if (availableFightingStyles[classIndex].get() <= i) {
-                    break;
-                }
+            for (int i = 0; i < availableFightingStyles[classIndex].get() && i < fightingStyles[classIndex].length; i++) {
+                fillIfRandom(fightingStyles[classIndex][i], selectableFightingStyles.getList().get(classIndex).getList());
             }
         }
 
         if (name.get().equals("")) {
             String[] availableNames = switch (gender.get()) {
                 case "MALE" ->
-                    getStrings(new String[] {"species", species.get(), "lineages", lineage.get(), "males"});
+                    GROUPS.getStrings("species", species.get(), "lineages", lineage.get(), "males");
                 case "FEMALE" ->
-                    getStrings(new String[] {"species", species.get(), "lineages", lineage.get(), "females"});
+                    GROUPS.getStrings("species", species.get(), "lineages", lineage.get(), "females");
                 default -> new String[0];
             };
-            String[] availableLasts = getStrings(
-                    new String[] {"species", species.get(), "lineages", lineage.get(), "lasts"});
+            String[] availableLasts = GROUPS.getStrings("species", species.get(), "lineages", lineage.get(), "lasts");
 
             if (availableNames == null || availableNames.length == 0) {
                 availableNames = switch (gender.get()) {
-                    case "MALE" -> getStrings(new String[] {"species", species.get(), "males"});
-                    case "FEMALE" -> getStrings(new String[] {"species", species.get(), "females"});
+                    case "MALE" -> GROUPS.getStrings("species", species.get(), "males");
+                    case "FEMALE" -> GROUPS.getStrings("species", species.get(), "females");
                     default -> new String[0];
                 };
             }
             if (availableLasts == null || availableLasts.length == 0) {
-                availableLasts = getStrings(new String[] {"species", species.get(), "lasts"});
+                availableLasts = GROUPS.getStrings("species", species.get(), "lasts");
             }
 
-            String firstName = "";
-            String lastName = "";
-            if (availableNames != null && availableNames.length > 0) {
-                firstName = availableNames[(int) (Math.random() * availableNames.length)];
-            }
-            if (availableLasts != null && availableLasts.length > 0) {
-                lastName = availableLasts[(int) (Math.random() * availableLasts.length)];
-            }
-
-            if (!firstName.isEmpty() && !lastName.isEmpty()) {
-                name.set(firstName + " " + lastName);
-            } else if (!firstName.isEmpty()) {
-                name.set(firstName);
-            } else if (!lastName.isEmpty()) {
-                name.set(lastName);
-            }
+            String firstName = Objects.requireNonNullElse(pickRandom(List.of(availableNames)), "");
+            String lastName = Objects.requireNonNullElse(pickRandom(List.of(availableLasts)), "");
+            name.set((firstName + " " + lastName).trim());
         }
 
         List<String> usedProficiencies = new ArrayList<>();
@@ -3376,13 +3194,13 @@ public class GameCharacter {
             usedProficiencies.add(proficiency);
         }
         for (Proficiency proficiency : choiceToolProficiencies.getList()) {
-            if (!proficiency.getName().equals("RANDOM")) {
+            if (!proficiency.getName().equals(RANDOM)) {
                 usedProficiencies.add(proficiency.getName());
             }
         }
         for (Proficiency choiceToolProficiency : choiceToolProficiencies.getList()) {
-            if (choiceToolProficiency.getName().equals("RANDOM")) {
-                String[] options = getStrings(new String[] {"sets", choiceToolProficiency.getStrings() });
+            if (choiceToolProficiency.getName().equals(RANDOM)) {
+                String[] options = GROUPS.getStrings("sets", choiceToolProficiency.getGroup() );
                 // Remove used proficiencies
                 List<String> availableOptions = new ArrayList<>();
                 for (String option : options) {
@@ -3390,56 +3208,57 @@ public class GameCharacter {
                         availableOptions.add(option);
                     }
                 }
-                choiceToolProficiency.setName(availableOptions.get((int) (Math.random() * availableOptions.size())));
-                usedProficiencies.add(choiceToolProficiency.getName());
+                String pick = pickRandom(availableOptions);
+                if (pick != null) {
+                    choiceToolProficiency.setName(pick);
+                    usedProficiencies.add(pick);
+                }
             }
         }
         
         if (firstTime) {
-            if (classEquipment[0].get().equals("RANDOM")) {
-                String[] possibleEquipments = new String[] { classes[0].get(), "GOLD" };
-                classEquipment[0].set(possibleEquipments[(int) (Math.random() * possibleEquipments.length)]);
+            if (classEquipment[0].get().equals(RANDOM)) {
+                classEquipment[0].set(pickRandom(List.of(classes[0].get(), GOLD)));
             }
 
             if (classEquipment[0].get().equals(classes[0].get())) {
-                String[] equipments = getStrings(new String[] {"classes", classes[0].get(), "equipment"});
+                String[] equipments = GROUPS.getStrings("classes", classes[0].get(), "equipment");
                 int index = 1;
                 for (String equipment : equipments) {
-                    if (Arrays.asList(sets).contains(equipment)) {
-                        String[] options = getStrings(new String[] {"sets", equipment });
-                        classEquipment[index].set(options[(int) (Math.random() * options.length)]);
+                    if (SETS.contains(equipment)) {
+                        String[] options = GROUPS.getStrings("sets", equipment );
+                        classEquipment[index].set(pickRandom(List.of(options)));
                         index++;
                     }
                 }
             }
 
-            if (backgroundEquipment[0].get().equals("RANDOM")) {
-                String[] possibleEquipments = new String[] { background.get(), "GOLD" };
-                backgroundEquipment[0].set(possibleEquipments[(int) (Math.random() * possibleEquipments.length)]);
+            if (backgroundEquipment[0].get().equals(RANDOM)) {
+                backgroundEquipment[0].set(pickRandom(List.of(background.get(), GOLD)));
             }
 
             if (backgroundEquipment[0].get().equals(background.get())) {
-                String[] equipments = getStrings(new String[] {"backgrounds", background.get(), "equipment"});
+                String[] equipments = GROUPS.getStrings("backgrounds", background.get(), "equipment");
                 int index = 1;
                 for (String equipment : equipments) {
-                    if (Arrays.asList(sets).contains(equipment)) {
-                        String[] options = getStrings(new String[] {"sets", equipment });
-                        backgroundEquipment[index].set(options[(int) (Math.random() * options.length)]);
+                    if (SETS.contains(equipment)) {
+                        String[] options = GROUPS.getStrings("sets", equipment );
+                        backgroundEquipment[index].set(pickRandom(List.of(options)));
                         index++;
                     }
                 }
             }
 
             switch (classEquipment[0].get()) {
-                case ("GOLD") -> {
-                    moneys[3].set(moneys[3].get() + getInt(new String[] {"classes", classes[0].get(), "gold"}));
+                case GOLD -> {
+                    moneys[3].set(moneys[3].get() + GROUPS.getInt("classes", classes[0].get(), "gold"));
                 }
                 default -> {
-                    for (String item : getStrings(new String[] {"classes", classes[0].get(), "equipment"})) {
+                    for (String item : GROUPS.getStrings("classes", classes[0].get(), "equipment")) {
                         addItem(item);
                     }
                     for (int i = 1; i < classEquipment.length; i++) {
-                        if (!classEquipment[i].get().equals("RANDOM")) {
+                        if (!classEquipment[i].get().equals(RANDOM)) {
                             addItem(classEquipment[i].get());
                         }
                     }
@@ -3447,15 +3266,15 @@ public class GameCharacter {
             }
 
             switch (backgroundEquipment[0].get()) {
-                case ("GOLD") -> {
-                    moneys[3].set(moneys[3].get() + getInt(new String[] {"backgrounds", background.get(), "gold"}));
+                case GOLD -> {
+                    moneys[3].set(moneys[3].get() + GROUPS.getInt("backgrounds", background.get(), "gold"));
                 }
                 default -> {
-                    for (String item : getStrings(new String[] {"backgrounds", background.get(), "equipment"})) {
+                    for (String item : GROUPS.getStrings("backgrounds", background.get(), "equipment")) {
                         addItem(item);
                     }
                     for (int i = 1; i < backgroundEquipment.length; i++) {
-                        if (!backgroundEquipment[i].get().equals("RANDOM")) {
+                        if (!backgroundEquipment[i].get().equals(RANDOM)) {
                             addItem(backgroundEquipment[i].get());
                         }
                     }
@@ -3471,7 +3290,7 @@ public class GameCharacter {
                 List<Spell> possibleSpells = new ArrayList<>(selectableSpells.getList().get(classIndex).getList());
 
                 for (int i = 0; i < n; i++) {
-                    int randomIndex = (int) (Math.random() * possibleSpells.size());
+                    int randomIndex = randomInt(possibleSpells.size());
                     Spell selectedSpell = possibleSpells.remove(randomIndex);
                     spells.getList().get(classIndex).add(selectedSpell);
                 }
@@ -3484,14 +3303,14 @@ public class GameCharacter {
                 List<Spell> possibleCantrips = new ArrayList<>(selectableCantrips.getList().get(classIndex).getList());
 
                 for (int i = 0; i < n; i++) {
-                    int randomIndex = (int) (Math.random() * possibleCantrips.size());
+                    int randomIndex = randomInt(possibleCantrips.size());
                     Spell selectedCantrip = possibleCantrips.remove(randomIndex);
                     cantrips.getList().get(classIndex).add(selectedCantrip);
                 }
             }
         }
 
-        if (healthMethod.get().equals("RANDOM")) {
+        if (healthMethod.get().equals(RANDOM)) {
             int rolled = 0;
             for (int i = 0; i < classes.length; i++) {
                 // The first class's level 1 is already counted in fixedHealth (max hit die)
@@ -3501,14 +3320,14 @@ public class GameCharacter {
                 }
             }
             customizedHealth.set(rolled);
-            healthMethod.set("CUSTOM");
+            healthMethod.set(CUSTOM);
         }
         
         boolean hasRandomSkill = true;
         while (hasRandomSkill) {
             hasRandomSkill = false;
             for (Proficiency skillSource : skillSources.getList()) {
-                if (skillSource.getName().equals("RANDOM")) {
+                if (skillSource.getName().equals(RANDOM)) {
                     hasRandomSkill = true;
                     // Collect indices of available, non-proficient skills
                     List<Integer> available = new ArrayList<>();
@@ -3518,7 +3337,7 @@ public class GameCharacter {
                         }
                     }
                     if (!available.isEmpty()) {
-                        int chosen = available.get((int) (Math.random() * available.size()));
+                        int chosen = available.get(randomInt(available.size()));
                         skillProficiencies[chosen].set(true);
                     } else {
                         hasRandomSkill = false;
@@ -3529,7 +3348,7 @@ public class GameCharacter {
         }
     }
 
-    public Boolean save(Boolean newFile, Stage stage) {
+    public boolean save(boolean newFile, Stage stage) {
         return CharacterSerializer.save(this, newFile, stage);
     }
 
@@ -3539,8 +3358,8 @@ public class GameCharacter {
     }
 
     public static int getSkillIndex(String skill) {
-        for (int i = 0; i < skillNames.length; i++) {
-            if (skillNames[i].equals(skill)) {
+        for (int i = 0; i < SKILL_NAMES.length; i++) {
+            if (SKILL_NAMES[i].equals(skill)) {
                 return i;
             }
         }
@@ -3548,8 +3367,8 @@ public class GameCharacter {
     }
 
     public static int getAbilityIndex(String ability) {
-        for (int i = 0; i < abilityNames.length; i++) {
-            if (abilityNames[i].equals(ability)) {
+        for (int i = 0; i < ABILITY_NAMES.length; i++) {
+            if (ABILITY_NAMES[i].equals(ability)) {
                 return i;
             }
         }
@@ -3557,9 +3376,9 @@ public class GameCharacter {
     }
 
     public static String getAbilityName(int index) {
-        if (index >= 0 && index < abilityNames.length) {
-            return abilityNames[index];
+        if (index >= 0 && index < ABILITY_NAMES.length) {
+            return ABILITY_NAMES[index];
         }
-        return abilityNames[0]; // Default to first ability if index is out of bounds
+        return ABILITY_NAMES[0]; // Default to first ability if index is out of bounds
     }
 }

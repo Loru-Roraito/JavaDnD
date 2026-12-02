@@ -1,6 +1,7 @@
 package com.dnd.utils.items;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 import com.dnd.backend.SpellManager;
 import com.dnd.utils.observables.ObservableString;
@@ -19,9 +20,9 @@ public class Spell implements MyItems<Spell> {
     private final int time;
     private final int duration;
 
-    private final Boolean concentration;
-    private final Boolean ritual;
-    private final Boolean limited; // Only one limited spell's preparation can be changed at a time
+    private final boolean concentration;
+    private final boolean ritual;
+    private final boolean limited; // Only one limited spell's preparation can be changed at a time
     private final Boolean[] components; // Verbal, somatic, material
 
     @Override
@@ -44,31 +45,39 @@ public class Spell implements MyItems<Spell> {
         return name;
     }
 
-    public Spell(String nominative, String prepare, String[] focus, int ability, Boolean limited) {
+    public Spell(String nominative, String prepare, String[] focus, int ability, boolean limited) {
         name = new ObservableString(nominative);
         this.prepare = prepare;
         this.focus = focus;
         this.ability = ability;
         this.limited = limited;
         
-        school = getSpellString(new String[]{nominative, "school"});
-        time = getSpellInt(new String[]{nominative, "time"});
-        timeSpan = getSpellString(new String[]{nominative, "time_span"});
-        duration = getSpellInt(new String[]{nominative, "duration"});
-        durationSpan = getSpellString(new String[]{nominative, "duration_span"});
-        level = getSpellInt(new String[]{nominative, "level"});
-        range = getSpellInt(new String[]{nominative, "range"});
-        concentration = getSpellBoolean(new String[]{nominative, "concentration"});
-        ritual = getSpellBoolean(new String[]{nominative, "ritual"});
-        components = getSpellBooleans(new String[]{nominative, "components"});
+        SpellManager spells = SpellManager.getInstance();
+        school = spells.getString(nominative, "school");
+        time = spells.getInt(nominative, "time");
+        timeSpan = spells.getString(nominative, "time_span");
+        duration = spells.getInt(nominative, "duration");
+        durationSpan = spells.getString(nominative, "duration_span");
+        level = spells.getInt(nominative, "level");
+        range = spells.getInt(nominative, "range");
+        concentration = spells.getBoolean(nominative, "concentration");
+        ritual = spells.getBoolean(nominative, "ritual");
+        components = spells.getBooleans(nominative, "components");
     }
 
-    public Boolean equals(Spell other) {
-        return name.get().equals(other.name.get())
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof Spell other
+            && name.get().equals(other.name.get())
             && prepare.equals(other.prepare)
             && ability == other.ability
-            && limited.equals(other.limited)
+            && limited == other.limited
             && Arrays.equals(focus, other.focus);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(name.get(), prepare, ability, limited) * 31 + Arrays.hashCode(focus);
     }
 
     public String getNominative() {
@@ -87,7 +96,7 @@ public class Spell implements MyItems<Spell> {
         return ability;
     }
 
-    public Boolean getLimited() {
+    public boolean getLimited() {
         return limited;
     }
 
@@ -99,11 +108,11 @@ public class Spell implements MyItems<Spell> {
         return school;
     }
 
-    public Boolean getConcentration() {
+    public boolean getConcentration() {
         return concentration;
     }
 
-    public Boolean getRitual() {
+    public boolean getRitual() {
         return ritual;
     }
 
@@ -129,21 +138,5 @@ public class Spell implements MyItems<Spell> {
 
     public Boolean[] getComponents() {
         return components;
-    }
-
-    private Boolean getSpellBoolean(String[] group) {
-        return SpellManager.getInstance().getSpellBoolean(group);
-    }
-
-    private Boolean[] getSpellBooleans(String[] group) {
-        return SpellManager.getInstance().getSpellBooleans(group);
-    }
-
-    private int getSpellInt(String[] group) {
-        return SpellManager.getInstance().getSpellInt(group);
-    }
-
-    private String getSpellString(String[] group) {
-        return SpellManager.getInstance().getSpellString(group);
     }
 }

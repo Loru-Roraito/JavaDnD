@@ -1,7 +1,5 @@
 package com.dnd.frontend.language;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Properties;
 import java.util.regex.Matcher;
@@ -33,38 +31,8 @@ public class DefinitionManager {
     // TODO: standardize spaces and _
 
     public static void initialize(String language) {
-        try (var inputStream = DefinitionManager.class.getResourceAsStream("/definitions_" + language + ".properties")) {
-            if (inputStream == null) {
-                throw new IOException("Resource not found: definitions_" + language + ".properties");
-            }
-            definitions.load(new java.io.InputStreamReader(inputStream, StandardCharsets.UTF_8));
-
-            // Try to load and merge custom version if it exists
-            String customFileName = "/custom/definitions_" + language + ".properties";
-            var customStream = DefinitionManager.class.getResourceAsStream(customFileName);
-            if (customStream != null) {
-                try (customStream;
-                    var customReader = new java.io.InputStreamReader(customStream, StandardCharsets.UTF_8)) {
-                    Properties customProperties = new Properties();
-                    customProperties.load(customReader);
-                    // Merge: custom properties overwrite base properties
-                    definitions.putAll(customProperties);
-                } catch (IOException e) {
-                    System.err.println("Error: Failed to load custom translations from " + customFileName);
-                }
-            }
-        } catch (IOException e) {
-            System.err.println("Error: Failed to load definitions file: definitions_" + language + ".properties");
-        }
-
-        try (var inputStream = DefinitionManager.class.getResourceAsStream("/tooltips_" + language + ".properties")) {
-            if (inputStream == null) {
-                throw new IOException("Resource not found: tooltips_" + language + ".properties");
-            }
-            tooltips.load(new java.io.InputStreamReader(inputStream, StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            System.err.println("Error: Failed to load tooltips file: tooltips_" + language + ".properties");
-        }
+        PropertiesLoader.replace(definitions, PropertiesLoader.load("definitions", language, true));
+        PropertiesLoader.replace(tooltips, PropertiesLoader.load("tooltips", language, false));
     }
 
     public static void fillTextFlow(TextFlow textFlow, String definition, TabPane mainTabPane, String text) {

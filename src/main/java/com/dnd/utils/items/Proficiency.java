@@ -31,7 +31,7 @@ public class Proficiency implements MyItems<Proficiency> {
         this.group = group;
     }
 
-    public String getStrings() {
+    public String getGroup() {
         return group;
     }
 }

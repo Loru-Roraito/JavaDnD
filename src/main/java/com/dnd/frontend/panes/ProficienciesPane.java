@@ -50,7 +50,7 @@ public class ProficienciesPane extends GridPane {
         this.choiceComboBoxes = new java.util.ArrayList<>();
         this.mainTabPane = mainTabPane;
 
-        choiceArrays = getStrings(new String[]{"sets"});
+        choiceArrays = getStrings("sets");
 
         TooltipLabel languages = new TooltipLabel(getTranslation("LANGUAGES") + ":", getTranslation("LANGUAGES"), mainTabPane);
         add(languages, 0, 0);
@@ -237,7 +237,7 @@ public class ProficienciesPane extends GridPane {
         Boolean isFirstLine = true;
         for (String proficiency : properties) {
             if (Arrays.asList(choiceArrays).contains(proficiency)) {
-                String[] items = getTranslations(getStrings(new String[]{"sets", proficiency}));
+                String[] items = getTranslations(getStrings("sets", proficiency));
                 ObservableList<String> groupItems = FXCollections.observableArrayList(items);
                 groupItems.add(0, getTranslation("RANDOM"));
                 TooltipComboBox comboBox = new TooltipComboBox(groupItems, mainTabPane, character.getTotalToolProficiencies());
@@ -332,7 +332,7 @@ public class ProficienciesPane extends GridPane {
         return TranslationManager.getTranslation(key);
     }
 
-    private String[] getStrings(String[] key) {
+    private String[] getStrings(String... key) {
         return GroupManager.getInstance().getStrings(key);
     }
 

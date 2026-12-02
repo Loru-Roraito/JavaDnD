@@ -1,16 +1,28 @@
 package com.dnd.backend;
 
-import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import com.dnd.utils.items.Item;
+import com.dnd.utils.items.ItemEntry;
+import com.dnd.utils.observables.ObservableInteger;
 
-public class ItemManager extends Manager{
+public class ItemManager extends Manager {
+    // Must come before instance: the constructor uses them
+    private static final GroupManager GROUPS = GroupManager.getInstance();
+    /** Index matches GameCharacter's money array. */
+    private static final List<String> COINS = List.of("COPPER", "SILVER", "ELECTRUM", "GOLD", "PLATINUM");
     private static final ItemManager instance = new ItemManager();
-    private final List<String> sets = Arrays.asList(getNormalStrings(new String[] {"sets"})); // choose one element
-    private final List<String> packages = Arrays.asList(getNormalStrings(new String[] {"packages"})); // take all elements
-    
+
+    private final Set<String> sets = new HashSet<>(Arrays.asList(GROUPS.getStrings("sets"))); // choose one element
+    private final Set<String> packages = new HashSet<>(Arrays.asList(GROUPS.getStrings("packages"))); // take all elements
+    private final Map<String, String[]> namesByType = new HashMap<>();
+    private String[] allItems;
+
     private ItemManager() {
         initialize();
     }
@@ -24,117 +36,64 @@ public class ItemManager extends Manager{
         return "items.json";
     }
 
-    public String[] getTools() {
-        List<String> keys = new ArrayList<>();
-        for (String itemName : rootNode.keySet()) {
-            if (getString(new String[] {itemName, "type"}).equals("TOOL") || getString(new String[] {itemName, "type"}).equals("TOOL_TYPE")) {
-                keys.add(itemName);
-            }
-        }
-        return keys.toArray(String[]::new);
+    private String[] getItemsOfType(String... types) {
+        String cacheKey = String.join(",", types);
+        return namesByType.computeIfAbsent(cacheKey, _ -> {
+            Set<String> wanted = Set.of(types);
+            return Arrays.stream(getRootKeys())
+                .filter(name -> wanted.contains(getString(name, "type")))
+                .toArray(String[]::new);
+        }).clone();
     }
 
-    public String[] getAllItems() {
-        List<String> keys = new ArrayList<>();
-        for (String itemName : rootNode.keySet()) {
-            if (!getBoolean(new String[] {itemName, "skip"})) {
-                keys.add(itemName);
-            }
-        }
-        return keys.toArray(String[]::new);
+    public String[] getTools() {
+        return getItemsOfType("TOOL", "TOOL_TYPE");
     }
 
     public String[] getAllWeapons() {
-        List<String> keys = new ArrayList<>();
-        for (String itemName : rootNode.keySet()) {
-            if (getString(new String[] {itemName, "type"}).equals("WEAPON")) {
-                keys.add(itemName);
-            }
-        }
-        return keys.toArray(String[]::new);
+        return getItemsOfType("WEAPON");
     }
 
     public String[] getAmmos() {
-        List<String> keys = new ArrayList<>();
-        for (String itemName : rootNode.keySet()) {
-            if (getString(new String[] {itemName, "type"}).equals("AMMO")) {
-                keys.add(itemName);
-            }
-        }
-        return keys.toArray(String[]::new);
+        return getItemsOfType("AMMO");
     }
 
-    public void addItem(GameCharacter character, String itemName) {
-        if (!itemName.equals("") && !sets.contains(itemName)) {
-            int quantity = 1;
-            if (packages.contains(itemName)) {
-                for (String item : getNormalStrings(new String[] {"packages", itemName})) {
-                    addItem(character, item);
-                }
+    public String[] getAllItems() {
+        if (allItems == null) {
+            allItems = Arrays.stream(getRootKeys())
+                .filter(name -> !getBoolean(name, "skip"))
+                .toArray(String[]::new);
+        }
+        return allItems.clone();
+    }
+
+    public void addItem(GameCharacter character, String text) {
+        if (text == null || text.isBlank() || sets.contains(text)) {
+            return;
+        }
+
+        if (packages.contains(text)) {
+            for (String content : GROUPS.getStrings("packages", text)) {
+                addItem(character, content);
+            }
+            return;
+        }
+
+        ItemEntry entry = ItemEntry.parse(text);
+        int coin = COINS.indexOf(entry.name());
+        if (coin >= 0) {
+            ObservableInteger money = character.getMoney(coin);
+            money.set(money.get() + entry.quantity());
+            return;
+        }
+
+        Item item = new Item(entry.name(), entry.quantity());
+        for (Item existing : character.getItems().getList()) {
+            if (existing.equals(item)) {
+                existing.setQuantity(existing.getQuantity() + item.getQuantity());
                 return;
-            } else if (itemName.endsWith("COPPER")) {
-                if (itemName.split(" ")[0].matches("\\d+")) {
-                    int amount = Integer.parseInt(itemName.replace("COPPER", "").replace(" ", ""));
-                    character.getMoney(0).set(character.getMoney(0).get() + amount);
-                    return;
-                } else {
-                    character.getMoney(0).set(character.getMoney(0).get() + 1);
-                    return;
-                }
-            } else if (itemName.endsWith("SILVER")) {
-                if (itemName.split(" ")[0].matches("\\d+")) {
-                    int amount = Integer.parseInt(itemName.replace("SILVER", "").replace(" ", ""));
-                    character.getMoney(1).set(character.getMoney(1).get() + amount);
-                    return;
-                } else {
-                    character.getMoney(1).set(character.getMoney(1).get() + 1);
-                    return;
-                }
-            } else if (itemName.endsWith("ELECTRUM")) {
-                if (itemName.split(" ")[0].matches("\\d+")) {
-                    int amount = Integer.parseInt(itemName.replace("ELECTRUM", "").replace(" ", ""));
-                    character.getMoney(2).set(character.getMoney(2).get() + amount);
-                    return;
-                } else {
-                    character.getMoney(2).set(character.getMoney(2).get() + 1);
-                    return;
-                }
-            } else if (itemName.endsWith("GOLD")) {
-                if (itemName.split(" ")[0].matches("\\d+")) {
-                    int amount = Integer.parseInt(itemName.replace("GOLD", "").replace(" ", ""));
-                    character.getMoney(3).set(character.getMoney(3).get() + amount);
-                    return;
-                } else {
-                    character.getMoney(3).set(character.getMoney(3).get() + 1);
-                    return;
-                }
-            } else if (itemName.endsWith("PLATINUM")) {
-                if (itemName.split(" ")[0].matches("\\d+")) {
-                    int amount = Integer.parseInt(itemName.replace("PLATINUM", "").replace(" ", ""));
-                    character.getMoney(4).set(character.getMoney(4).get() + amount);
-                    return;
-                } else {
-                    character.getMoney(4).set(character.getMoney(4).get() + 1);
-                    return;
-                }
-            } else if (itemName.split(" ")[0].matches("\\d+")) {
-                quantity = Integer.parseInt(itemName.split(" ")[0]);
-                itemName = itemName.substring(itemName.indexOf(" ") + 1);
             }
-            
-            Item item = new Item(itemName, quantity);
-
-            for (Item existingItem : character.getItems().getList()) {
-                if (existingItem.equals(item)) {
-                    existingItem.setQuantity(existingItem.getQuantity() + item.getQuantity());
-                    return;
-                }
-            }
-            character.getItems().add(item);
         }
-    }
-
-    private String[] getNormalStrings(String[] key) {
-        return GroupManager.getInstance().getStrings(key);
+        character.getItems().add(item);
     }
 }

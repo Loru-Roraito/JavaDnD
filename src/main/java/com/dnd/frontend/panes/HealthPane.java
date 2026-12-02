@@ -1,11 +1,12 @@
 package com.dnd.frontend.panes;
 
-import com.dnd.utils.Numbers;
-
+import com.dnd.backend.GameCharacter;
+import com.dnd.frontend.NumericFields;
 import com.dnd.frontend.ViewModel;
 import com.dnd.frontend.language.TranslationManager;
 import com.dnd.frontend.tabs.InfoTab;
 import com.dnd.frontend.tooltip.TooltipLabel;
+import com.dnd.utils.Numbers;
 import com.dnd.utils.observables.ObservableInteger;
 
 import javafx.scene.control.Button;
@@ -32,11 +33,7 @@ public class HealthPane extends GridPane {
 
         TextField currentHp = new TextField();
         healthBox.getChildren().add(currentHp);
-        currentHp.textProperty().addListener((_, oldValue, newValue) -> {
-            if (!newValue.matches("\\d*")) { // Allow only digits
-                currentHp.setText(oldValue); // Revert to the old value if invalid input is detected
-            }
-        });
+        currentHp.setTextFormatter(NumericFields.digits());
         currentHp.textProperty().addListener((_, _, newVal) -> {
             if (!newVal.isEmpty()) {
                 character.getCurrentHealthShown().set(newVal);
@@ -62,11 +59,7 @@ public class HealthPane extends GridPane {
 
         Label temporaryLabel = new TooltipLabel(getTranslation("TEMPORARY_HP") + ": ", getTranslation("TEMPORARY_HP"), mainTabPane);
         TextField temporaryHP = new TextField();
-        temporaryHP.textProperty().addListener((_, oldValue, newValue) -> {
-            if (!newValue.matches("\\d*")) {
-                temporaryHP.setText(oldValue);
-            }
-        });
+        temporaryHP.setTextFormatter(NumericFields.digits());
         temporaryHP.textProperty().addListener((_, _, newVal) -> {
             if (!newVal.isEmpty()) {
                 character.getTemporaryHPShown().set(newVal);
@@ -119,7 +112,7 @@ public class HealthPane extends GridPane {
                     return;
                 }
                 character.getAvailableHitDie(index).set(character.getAvailableHitDie(index).get() - 1);
-                int result = Math.max(1, infoTab.throwDie(1, hitDies[index], character.getAbilityModifier(2).get(), false, false, 2));
+                int result = Math.max(1, infoTab.throwDie(1, hitDies[index], character.getAbilityModifier(GameCharacter.CON).get(), false, false, GameCharacter.CON));
                 character.getCurrentHealth().set(character.getCurrentHealth().get() + result);
             });
 
@@ -190,13 +183,23 @@ public class HealthPane extends GridPane {
     }
 
     private void generateHealthUI() {
-        // Restrict input to positive integers
-        hpCustom.textProperty().addListener((_, oldValue, v) -> character.getCustomHealth().set(Numbers.parseIntOr(v, 0)));
-
-        character.getHealth().addListener(newVal -> {
-            hpCustom.setText(String.valueOf(newVal));
-        });
+        // The field shows and edits the total HP. In CUSTOM mode health = fixed + customized + bonus,
+        // so typing a total sets the customized part. (Setting the bonus here, and then writing the
+        // new total back into the field, would feed back into itself.)
+        hpCustom.setTextFormatter(NumericFields.digits(4));
         hpCustom.setText(String.valueOf(character.getHealth().get()));
+        hpCustom.textProperty().addListener((_, _, text) -> {
+            if (text.isEmpty()) {
+                return; // let the user clear the field before typing a new value
+            }
+            int wanted = Numbers.parseIntOr(text, 0);
+            character.getCustomizedHealth().set(wanted - character.getFixedHealth().get() - character.getCustomHealth().get());
+        });
+        character.getHealth().addListener(newVal -> {
+            if (Numbers.parseIntOr(hpCustom.getText(), -1) != newVal) {
+                hpCustom.setText(String.valueOf(newVal));
+            }
+        });
         hpCustom.disableProperty().bind(character.isEditing().not());
 
         hpMedium.setText(String.valueOf(character.getHealth().get()));

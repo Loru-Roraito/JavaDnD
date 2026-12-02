@@ -1,14 +1,19 @@
 package com.dnd.backend;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 
 public abstract class Manager {
@@ -18,199 +23,154 @@ public abstract class Manager {
 
     public void initialize() {
         String fileName = getJsonFileName();
-        var inputStream = Manager.class.getResourceAsStream("/" + fileName);
+        InputStream inputStream = Manager.class.getResourceAsStream("/" + fileName);
         if (inputStream == null) {
             throw new IllegalStateException("Resource not found on the runtime classpath: /" + fileName);
         }
 
-        try (inputStream;
-            var reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8)) {
+        try (inputStream; Reader reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8)) {
             rootNode = JsonParser.parseReader(reader).getAsJsonObject();
-
-            // Try to load and merge custom version
-            String customFileName = "/custom/" + fileName;
-            var customStream = Manager.class.getResourceAsStream(customFileName);
-            if (customStream != null) {
-                try (customStream;
-                    var customReader = new InputStreamReader(customStream, StandardCharsets.UTF_8)) {
-                    JsonObject customNode = JsonParser.parseReader(customReader).getAsJsonObject();
-                    mergeJsonObjects(rootNode, customNode);
-                } catch (IOException e) {
-                    System.err.println("Error: Failed to load custom content from " + customFileName);
-                }
-            }
-        } catch (IOException e) {
+        } catch (IOException | JsonParseException e) {
             System.err.println("Error: Failed to load " + fileName);
+            rootNode = new JsonObject();
+            return;
+        }
+
+        // Merge the user's custom content, if any
+        Path customFile = CustomContentFiles.customDirectory().resolve(fileName);
+        if (Files.exists(customFile)) {
+            try (Reader reader = Files.newBufferedReader(customFile, StandardCharsets.UTF_8)) {
+                mergeJsonObjects(rootNode, JsonParser.parseReader(reader).getAsJsonObject());
+            } catch (IOException | JsonParseException | IllegalStateException e) {
+                System.err.println("Error: Failed to load custom content from " + customFile);
+            }
         }
     }
 
     private void mergeJsonObjects(JsonObject base, JsonObject custom) {
         for (String key : custom.keySet()) {
             JsonElement customElement = custom.get(key);
-            
-            if (!base.has(key)) {
-                // Key doesn't exist in base, add it
-                base.add(key, customElement);
+            JsonElement baseElement = base.get(key);
+
+            if (baseElement != null && baseElement.isJsonObject() && customElement.isJsonObject()) {
+                // Both are objects: merge recursively
+                mergeJsonObjects(baseElement.getAsJsonObject(), customElement.getAsJsonObject());
             } else {
-                JsonElement baseElement = base.get(key);
-                
-                // If both are objects, merge recursively
-                if (baseElement.isJsonObject() && customElement.isJsonObject()) {
-                    mergeJsonObjects(baseElement.getAsJsonObject(), customElement.getAsJsonObject());
-                } else {
-                    // For arrays, primitives, or type mismatches, replace with custom version
-                    base.add(key, customElement);
-                }
+                // New key, array, primitive or type mismatch: the custom version wins
+                base.add(key, customElement);
             }
         }
     }
 
-    public String[] getStrings(String[] group) {
+    /** Walks the path from the root; null if any step is missing, null, or "RANDOM". */
+    private JsonElement resolve(String... path) {
         JsonElement node = rootNode;
-        for (String subGroup : group) {
-            if (node == null || subGroup == null) { // Check if node is null before accessing
-                return new String[0];
+        for (String key : path) {
+            if (key == null || key.equals("RANDOM") || node == null || !node.isJsonObject()) {
+                return null;
             }
-            node = node.getAsJsonObject().get(subGroup);
-            if (subGroup.equals("RANDOM")) {
-                return new String[0];
-            }
+            node = node.getAsJsonObject().get(key);
         }
-        List<String> keys = new ArrayList<>();
-        if (node == null) { // Also check after the loop
-            return new String[0];
-        }
-        
-        if (node.isJsonObject()) {
-            // Add all field names (keys) to the list
-            JsonObject jsonObject = node.getAsJsonObject();
-            for (String key : jsonObject.keySet()) {
-                keys.add(key);
-            }
-        } else if (node.isJsonArray()) {
-            JsonArray jsonArray = node.getAsJsonArray();
-            for (JsonElement element : jsonArray) {
-                keys.add(element.getAsString());
-            }
-        }
-        return keys.toArray(String[]::new);
+        return node;
     }
 
-    public String getString(String[] group) {
-        JsonElement node = rootNode;
-        for (String subGroup : group) {
-            if (node == null || !node.isJsonObject()) {
-                return ""; // Return empty string if the node is not found
-            }
-            node = node.getAsJsonObject().get(subGroup);
-            if (node == null) {
-                return ""; // Return empty string if the node is not found
-            }
-        }
-
-        if (node.isJsonPrimitive() && node.getAsJsonPrimitive().isString()) {
-            return node.getAsString();
-        } else {
-            System.err.println("Warning: Expected a string but found something else.");
+    public String getString(String... path) {
+        JsonElement node = resolve(path);
+        if (node == null) {
             return "";
         }
+        if (node.isJsonPrimitive() && node.getAsJsonPrimitive().isString()) {
+            return node.getAsString();
+        }
+        System.err.println("Warning: Expected a string at " + String.join(".", path));
+        return "";
     }
 
-    public Boolean getBoolean(String[] group) {
-        JsonElement node = rootNode;
-        for (String subGroup : group) {
-            if (node == null || !node.isJsonObject()) {
-                return false; // Return false if the node is not found
-            }
-            node = node.getAsJsonObject().get(subGroup);
-            if (node == null) {
-                return false; // Return false if the node is not found
-            }
-        }
-
-        if (node.isJsonPrimitive() && node.getAsJsonPrimitive().isBoolean()) {
-            return node.getAsBoolean();
-        } else {
-            System.err.println("Warning: Expected a Boolean but found something else.");
-            return false;
-        }
-    }
-
-    public Boolean[] getBooleans(String[] group) {
-        JsonElement node = rootNode;
-        for (String subGroup : group) {
-            if (node == null || !node.isJsonObject()) { // Check if node is null before accessing
-                return new Boolean[0];
-            }
-            node = node.getAsJsonObject().get(subGroup);
-            if (node == null || subGroup.equals("RANDOM")) {
-                return new Boolean[0];
-            }
-        }
-        List<Boolean> keys = new ArrayList<>();
-        if (node == null) { // Also check after the loop
-            return new Boolean[0];
-        }
-        
-        if (node.isJsonObject()) {
-            JsonObject jsonObject = node.getAsJsonObject();
-            for (String fieldName : jsonObject.keySet()) {
-                keys.add(Boolean.valueOf(fieldName));
-            }
-        } else if (node.isJsonArray()) {
-            JsonArray jsonArray = node.getAsJsonArray();
-            for (JsonElement element : jsonArray) {
-                keys.add(element.getAsBoolean());
-            }
-        }
-        return keys.toArray(Boolean[]::new); // Convert List<Boolean> to Boolean[]
-    }
-
-    public int getInt(String[] group) {
-        JsonElement node = rootNode;
-        for (String subGroup : group) {
-            node = node.getAsJsonObject().get(subGroup);
-
-            if (node == null) {
-                return 0;
-            }
-        }
-
-        if (node.isJsonPrimitive() && node.getAsJsonPrimitive().isNumber()) {
-            return node.getAsInt();
-        } else {
-            System.err.println("Warning: Expected an integer but found something else.");
+    public int getInt(String... path) {
+        JsonElement node = resolve(path);
+        if (node == null) {
             return 0;
         }
+        if (node.isJsonPrimitive() && node.getAsJsonPrimitive().isNumber()) {
+            return node.getAsInt();
+        }
+        System.err.println("Warning: Expected an integer at " + String.join(".", path));
+        return 0;
     }
 
-    public int[] getInts(String[] group) {
-        JsonElement node = rootNode;
-        for (String subGroup : group) {
-            if (node == null || !node.isJsonObject()) { // Check if node is null before accessing
-                return new int[0];
-            }
-            node = node.getAsJsonObject().get(subGroup);
-            if (node == null || subGroup.equals("RANDOM")) {
-                return new int[0];
-            }
+    public boolean getBoolean(String... path) {
+        JsonElement node = resolve(path);
+        if (node == null) {
+            return false;
         }
-        List<Integer> keys = new ArrayList<>();
-        if (node == null) { // Also check after the loop
+        if (node.isJsonPrimitive() && node.getAsJsonPrimitive().isBoolean()) {
+            return node.getAsBoolean();
+        }
+        System.err.println("Warning: Expected a boolean at " + String.join(".", path));
+        return false;
+    }
+
+    /** Object nodes give their keys, array nodes their values. */
+    public String[] getStrings(String... path) {
+        JsonElement node = resolve(path);
+        if (node == null) {
+            return new String[0];
+        }
+        if (node.isJsonObject()) {
+            return node.getAsJsonObject().keySet().toArray(String[]::new);
+        }
+        if (node.isJsonArray()) {
+            List<String> values = new ArrayList<>();
+            for (JsonElement element : node.getAsJsonArray()) {
+                values.add(element.getAsString());
+            }
+            return values.toArray(String[]::new);
+        }
+        return new String[0];
+    }
+
+    /** Object nodes give their keys, array nodes their values. */
+    public int[] getInts(String... path) {
+        JsonElement node = resolve(path);
+        if (node == null) {
             return new int[0];
         }
-        
         if (node.isJsonObject()) {
-            JsonObject jsonObject = node.getAsJsonObject();
-            for (String fieldName : jsonObject.keySet()) {
-                keys.add(Integer.valueOf(fieldName));
-            }
-        } else if (node.isJsonArray()) {
-            JsonArray jsonArray = node.getAsJsonArray();
-            for (JsonElement element : jsonArray) {
-                keys.add(element.getAsInt());
-            }
+            return node.getAsJsonObject().keySet().stream().mapToInt(Integer::parseInt).toArray();
         }
-        return keys.stream().mapToInt(Integer::intValue).toArray(); // Convert List<Integer> to int[]
+        if (node.isJsonArray()) {
+            JsonArray array = node.getAsJsonArray();
+            int[] values = new int[array.size()];
+            for (int i = 0; i < values.length; i++) {
+                values[i] = array.get(i).getAsInt();
+            }
+            return values;
+        }
+        return new int[0];
+    }
+
+    /** Object nodes give their keys, array nodes their values. */
+    public Boolean[] getBooleans(String... path) {
+        JsonElement node = resolve(path);
+        if (node == null) {
+            return new Boolean[0];
+        }
+        if (node.isJsonObject()) {
+            return node.getAsJsonObject().keySet().stream().map(Boolean::valueOf).toArray(Boolean[]::new);
+        }
+        if (node.isJsonArray()) {
+            JsonArray array = node.getAsJsonArray();
+            Boolean[] values = new Boolean[array.size()];
+            for (int i = 0; i < values.length; i++) {
+                values[i] = array.get(i).getAsBoolean();
+            }
+            return values;
+        }
+        return new Boolean[0];
+    }
+
+    /** Names of all top-level entries (items, spells, traits...). */
+    protected String[] getRootKeys() {
+        return rootNode.keySet().toArray(String[]::new);
     }
 }

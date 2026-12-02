@@ -1,21 +1,17 @@
 package com.dnd.frontend.tabs;
 
-import java.util.Optional;
-
-import com.dnd.frontend.language.TranslationManager;
+import com.dnd.frontend.Dialogs;
 import com.dnd.frontend.ViewModel;
+import com.dnd.frontend.language.TranslationManager;
 
 import javafx.geometry.Side;
-import javafx.scene.control.Alert;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.stage.Stage;
 
 public class CharacterTab extends Tab{
     private boolean isSaved = true;
-    private final TabPane mainTabPane; // Reference to the main TabPaneù
+    private final TabPane mainTabPane; // Reference to the main TabPane
     private ViewModel character;
     private final Stage stage;
     public CharacterTab(String title, Stage stage, TabPane mainTabPane) {
@@ -65,36 +61,14 @@ public class CharacterTab extends Tab{
     private void setupCloseHandler() {
         setOnCloseRequest(event -> {
             if (!isSaved) {
-                // Show confirmation dialog
-                Alert alert = new Alert(Alert.AlertType.NONE);
-                alert.setTitle(getTranslation("UNSAVED_CHANGES"));
-                alert.setHeaderText(getTranslation("WARNING_UNSAVED"));
-                alert.setContentText(getTranslation("SAVE_BEFORE_CLOSING"));
-                
-                ButtonType saveButton = new ButtonType(getTranslation("SAVE"));
-                ButtonType dontSaveButton = new ButtonType(getTranslation("DONT_SAVE"));
-                ButtonType cancelButton = new ButtonType(getTranslation("CANCEL"), ButtonBar.ButtonData.CANCEL_CLOSE);
-                
-                // Apply CSS to the alert dialog
-                alert.getDialogPane().getStylesheets().add(
-                    getClass().getResource("/styles.css").toExternalForm()
-                );
-
-                alert.getButtonTypes().setAll(saveButton, dontSaveButton, cancelButton);
-                
-                Optional<ButtonType> result = alert.showAndWait();
-                
-                if (result.isPresent()) {
-                    if (result.get() == saveButton) {
+                switch (Dialogs.askUnsaved("WARNING_UNSAVED", "SAVE_BEFORE_CLOSING", "SAVE")) {
+                    case SAVE -> {
                         if (!saveCharacter()) {
-                            // Cancel close if save was cancelled or failed
-                            event.consume();
+                            event.consume(); // save cancelled or failed: keep the tab
                         }
-                    } else if (result.get() == cancelButton) {
-                        // Cancel the close
-                        event.consume();
                     }
-                    // If "Don't Save" was clicked, let the tab close
+                    case CANCEL -> event.consume();
+                    case DONT_SAVE -> { }
                 }
             }
         });

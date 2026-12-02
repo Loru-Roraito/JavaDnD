@@ -37,11 +37,13 @@ public class CustomObservableList<T> {
         return items.size();
     }
 
-    public void addListener(Consumer<CustomObservableList<T>> listener) {
+    /** Returns a handle that removes the listener again. */
+    public Runnable addListener(Consumer<CustomObservableList<T>> listener) {
         listeners.add(listener);
+        return () -> listeners.remove(listener);
     }
 
-    public Boolean isEmpty() {
+    public boolean isEmpty() {
         return items.isEmpty();
     }
 

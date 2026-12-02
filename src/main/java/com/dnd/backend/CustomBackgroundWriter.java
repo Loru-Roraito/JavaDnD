@@ -1,24 +1,16 @@
 package com.dnd.backend;
 
-import com.dnd.frontend.language.TranslationManager;
-
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.io.Reader;
-import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Properties;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
+import com.dnd.frontend.language.TranslationManager;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
 public class CustomBackgroundWriter {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -49,15 +41,13 @@ public class CustomBackgroundWriter {
         String cleanName = builder.getName().trim();
         String cleanDescription = builder.getDescription() == null ? "" : builder.getDescription().trim();
 
-        for (Path customDir : getCustomDirectories()) {
-            Files.createDirectories(customDir);
+        Path customDir = CustomContentFiles.customDirectory();
 
-            upsertBackgroundJsonFromBuilder(customDir.resolve("groups.json"), key, builder);
-            for (String language : getStrings(new String[] {"languages"})) {
-                String lan = getString(new String[] {"languages", language});
-                upsertProperty(customDir.resolve("translations_" + lan + ".properties"), key, cleanName);
-                upsertProperty(customDir.resolve("definitions_" + lan + ".properties"), key, cleanDescription);
-            }
+        upsertBackgroundJsonFromBuilder(customDir.resolve("groups.json"), key, builder);
+        for (String language : GroupManager.getInstance().getStrings("languages")) {
+            String lan = GroupManager.getInstance().getString("languages", language);
+            CustomContentFiles.upsertProperty(customDir.resolve("translations_" + lan + ".properties"), key, cleanName);
+            CustomContentFiles.upsertProperty(customDir.resolve("definitions_" + lan + ".properties"), key, cleanDescription);
         }
 
         return key;
@@ -79,12 +69,7 @@ public class CustomBackgroundWriter {
         String key,
         BackgroundBuilder builder
     ) throws IOException {
-        JsonObject root = new JsonObject();
-        if (Files.exists(jsonPath)) {
-            try (Reader reader = Files.newBufferedReader(jsonPath, StandardCharsets.UTF_8)) {
-                root = JsonParser.parseReader(reader).getAsJsonObject();
-            }
-        }
+        JsonObject root = CustomContentFiles.readJson(jsonPath);
 
         JsonObject backgrounds = root.has("backgrounds") && root.get("backgrounds").isJsonObject()
             ? root.getAsJsonObject("backgrounds")
@@ -101,40 +86,17 @@ public class CustomBackgroundWriter {
         backgrounds.add(key, background);
         root.add("backgrounds", backgrounds);
 
-        try (Writer writer = Files.newBufferedWriter(jsonPath, StandardCharsets.UTF_8)) {
-            GSON.toJson(root, writer);
-        }
-    }
-
-    private static void upsertProperty(Path propertiesPath, String key, String value) throws IOException {
-        Properties properties = new Properties();
-
-        if (Files.exists(propertiesPath)) {
-            try (InputStream input = Files.newInputStream(propertiesPath);
-                Reader reader = new java.io.InputStreamReader(input, StandardCharsets.UTF_8)) {
-                properties.load(reader);
-            }
-        }
-
-        properties.setProperty(key, value);
-
-        try (OutputStream output = Files.newOutputStream(propertiesPath);
-            Writer writer = new java.io.OutputStreamWriter(output, StandardCharsets.UTF_8)) {
-            properties.store(writer, null);
-        }
+        CustomContentFiles.writeJson(jsonPath, root);
     }
 
     public static List<String> getCustomBackgroundKeys() throws IOException {
-        Path customDir = getPrimaryCustomDirectory();
+        Path customDir = CustomContentFiles.customDirectory();
         Path jsonPath = customDir.resolve("groups.json");
         if (!Files.exists(jsonPath)) {
             return new ArrayList<>();
         }
 
-        JsonObject root;
-        try (Reader reader = Files.newBufferedReader(jsonPath, StandardCharsets.UTF_8)) {
-            root = JsonParser.parseReader(reader).getAsJsonObject();
-        }
+        JsonObject root = CustomContentFiles.readJson(jsonPath);
 
         JsonObject backgrounds = root.has("backgrounds") && root.get("backgrounds").isJsonObject()
             ? root.getAsJsonObject("backgrounds")
@@ -157,17 +119,13 @@ public class CustomBackgroundWriter {
         }
 
         String cleanKey = key.trim();
-        Path customDir = getPrimaryCustomDirectory();
+        Path customDir = CustomContentFiles.customDirectory();
         Path jsonPath = customDir.resolve("groups.json");
         if (!Files.exists(jsonPath)) {
             return null;
         }
 
-        JsonObject root;
-        try (Reader reader = Files.newBufferedReader(jsonPath, StandardCharsets.UTF_8))
-        {
-            root = JsonParser.parseReader(reader).getAsJsonObject();
-        }
+        JsonObject root = CustomContentFiles.readJson(jsonPath);
 
         JsonObject backgrounds = root.has("backgrounds") && root.get("backgrounds").isJsonObject()
             ? root.getAsJsonObject("backgrounds")
@@ -185,8 +143,8 @@ public class CustomBackgroundWriter {
         int equipmentB = background.has("gold") ? background.get("gold").getAsInt() : 0;
 
         String lan = TranslationManager.getLang();
-        String name = getPropertyValue(customDir.resolve("translations_" + lan + ".properties"), cleanKey, cleanKey);
-        String description = getPropertyValue(customDir.resolve("Definitions_" + lan + ".properties"), cleanKey, "");
+        String name = CustomContentFiles.getProperty(customDir.resolve("translations_" + lan + ".properties"), cleanKey, cleanKey);
+        String description = CustomContentFiles.getProperty(customDir.resolve("definitions_" + lan + ".properties"), cleanKey, "");
 
         return new CustomBackgroundData(
             cleanKey,
@@ -199,20 +157,6 @@ public class CustomBackgroundWriter {
             equipmentA,
             equipmentB
         );
-    }
-
-    private static String getPropertyValue(Path propertiesPath, String key, String defaultValue) throws IOException {
-        if (!Files.exists(propertiesPath)) {
-            return defaultValue;
-        }
-
-        Properties properties = new Properties();
-        try (InputStream input = Files.newInputStream(propertiesPath);
-            Reader reader = new java.io.InputStreamReader(input, StandardCharsets.UTF_8)) {
-            properties.load(reader);
-        }
-
-        return properties.getProperty(key, defaultValue);
     }
 
     public static final class CustomBackgroundData {
@@ -380,18 +324,6 @@ public class CustomBackgroundWriter {
         return values.toArray(String[]::new);
     }
 
-    private static List<Path> getCustomDirectories() {
-        Path baseDir = Path.of(System.getProperty("user.dir"));
-        List<Path> directories = new ArrayList<>();
-        directories.add(baseDir.resolve("src").resolve("main").resolve("resources").resolve("custom"));
-
-        Path targetClassesCustom = baseDir.resolve("target").resolve("classes").resolve("custom");
-        if (Files.exists(targetClassesCustom.getParent())) {
-            directories.add(targetClassesCustom);
-        }
-        return directories;
-    }
-
     public static void deleteBackground(String key) throws IOException {
         if (key == null || key.isEmpty()) {
             throw new IllegalArgumentException("Background key is required.");
@@ -399,14 +331,12 @@ public class CustomBackgroundWriter {
 
         String cleanKey = key.trim();
 
-        for (Path customDir : getCustomDirectories()) {
-            Files.createDirectories(customDir);
-            removeBackgroundFromJson(customDir.resolve("groups.json"), cleanKey);
-            for (String language : getStrings(new String[] {"languages"})) {
-                String lan = getString(new String[] {"languages", language});
-                removeProperty(customDir.resolve("translations_" + lan + ".properties"), cleanKey);
-                removeProperty(customDir.resolve("definitions_" + lan + ".properties"), cleanKey);
-            }
+        Path customDir = CustomContentFiles.customDirectory();
+        removeBackgroundFromJson(customDir.resolve("groups.json"), cleanKey);
+        for (String language : GroupManager.getInstance().getStrings("languages")) {
+            String lan = GroupManager.getInstance().getString("languages", language);
+            CustomContentFiles.removeProperty(customDir.resolve("translations_" + lan + ".properties"), cleanKey);
+            CustomContentFiles.removeProperty(customDir.resolve("definitions_" + lan + ".properties"), cleanKey);
         }
     }
 
@@ -415,11 +345,7 @@ public class CustomBackgroundWriter {
             return;
         }
 
-        JsonObject root;
-        try (Reader reader = Files.newBufferedReader(jsonPath, StandardCharsets.UTF_8))
-        {
-            root = JsonParser.parseReader(reader).getAsJsonObject();
-        }
+        JsonObject root = CustomContentFiles.readJson(jsonPath);
 
         JsonObject backgrounds = root.has("backgrounds") && root.get("backgrounds").isJsonObject()
             ? root.getAsJsonObject("backgrounds")
@@ -431,44 +357,7 @@ public class CustomBackgroundWriter {
 
         backgrounds.remove(key);
         root.add("backgrounds", backgrounds);
-        try (Writer writer = Files.newBufferedWriter(jsonPath, StandardCharsets.UTF_8)) {
-            GSON.toJson(root, writer);
-        }
+        CustomContentFiles.writeJson(jsonPath, root);
     }
 
-    private static void removeProperty(Path propertiesPath, String key) throws IOException {
-        if (!Files.exists(propertiesPath)) {
-            return;
-        }
-
-        Properties properties = new Properties();
-        try (InputStream input = Files.newInputStream(propertiesPath);
-            Reader reader = new java.io.InputStreamReader(input, StandardCharsets.UTF_8)) {
-            properties.load(reader);
-        }
-
-        Object previous = properties.remove(key);
-        if (previous == null) {
-            return;
-        }
-
-        try (OutputStream output = Files.newOutputStream(propertiesPath);
-            Writer writer = new java.io.OutputStreamWriter(output, StandardCharsets.UTF_8)) {
-            properties.store(writer, null);
-        }
-    }
-
-    private static Path getPrimaryCustomDirectory() throws IOException {
-        Path directory = getCustomDirectories().get(0);
-        Files.createDirectories(directory);
-        return directory;
-    }
-
-    private static String[] getStrings (String[] key) {
-        return GroupManager.getInstance().getStrings(key);
-    }
-
-    private static String getString (String[] key) {
-        return GroupManager.getInstance().getString(key);
-    }
 }

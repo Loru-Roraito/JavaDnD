@@ -1,15 +1,13 @@
 package com.dnd.utils.items;
 
+import java.util.Locale;
+
 import com.dnd.backend.ItemManager;
 import com.dnd.utils.observables.ObservableString;
 import com.dnd.utils.observables.ObservableInteger;
 
 public class Item implements MyItems<Item> {
     private final ObservableString name;
-    // private final int cost;
-    // private final int weight;
-    // private final String currency;
-    // private final String alias; // Used if a slightly different weapon still needs to be cathegorised as another (like a fire sword being considered a sword)
     private final String type;
     private final String[] tags;
 
@@ -31,10 +29,7 @@ public class Item implements MyItems<Item> {
     private final int armorClass;
     private final int dexterity;
     private final int strength;
-    private final Boolean stealth;
-
-    // Kits attributes
-    // private final int uses;
+    private final boolean stealth;
 
     @Override
     public String getName() {
@@ -64,32 +59,25 @@ public class Item implements MyItems<Item> {
     public Item(String nominative) {
         name = new ObservableString(nominative);
 
-        type = getString(new String[] {nominative, "type"});
-        // alias = getString(new String[] {nominative, "alias"});
-        // cost = getInt(new String[] {nominative, "cost"});
-        // currency = getString(new String[] {nominative, "currency"});
-        // weight = getInt(new String[] {nominative, "weight"});
+        type = getString(nominative, "type");
+        tags = getStrings(nominative, "tags");
 
-        tags = getStrings(new String[] {nominative, "tags"});
+        hits = getInt(nominative, "hits");
+        damage = getInt(nominative, "damage");
+        versatileHits = getInt(nominative, "versatileHits");
+        versatileDamage = getInt(nominative, "versatileDamage");
+        shortRange = getInt(nominative, "shortRange");
+        longRange = getInt(nominative, "longRange");
+        mastery = getString(nominative, "mastery");
+        ammo = getString(nominative, "ammo");
 
-        hits = getInt(new String[] {nominative, "hits"});
-        damage = getInt(new String[] {nominative, "damage"});
-        versatileHits = getInt(new String[] {nominative, "versatileHits"});
-        versatileDamage = getInt(new String[] {nominative, "versatileDamage"});
-        shortRange = getInt(new String[] {nominative, "shortRange"});
-        longRange = getInt(new String[] {nominative, "longRange"});
-        mastery = getString(new String[] {nominative, "mastery"});
-        ammo = getString(new String[] {nominative, "ammo"});
+        attributes = getStrings(nominative, "attributes");
+        properties = getStrings(nominative, "properties");
 
-        attributes = getStrings(new String[] {nominative, "attributes"});
-        properties = getStrings(new String[] {nominative, "properties"});
-
-        armorClass = getInt(new String[] {nominative, "armorClass"});
-        dexterity = getInt(new String[] {nominative, "dexterity"});
-        strength = getInt(new String[] {nominative, "strength"});
-        stealth = getBoolean(new String[] {nominative, "stealth"});
-
-        // uses = getInt(new String[] {nominative, "uses"});
+        armorClass = getInt(nominative, "armorClass");
+        dexterity = getInt(nominative, "dexterity");
+        strength = getInt(nominative, "strength");
+        stealth = getBoolean(nominative, "stealth");
     }
 
     public void setQuantity(int quantity) {
@@ -168,27 +156,34 @@ public class Item implements MyItems<Item> {
         return versatileDamage;
     }
 
-    public Boolean getStealth() {
+    public boolean getStealth() {
         return stealth;
     }
 
-    public Boolean equals(Item other) {
-        return name.get().toLowerCase().equals(other.name.get().toLowerCase());
+    /** Items are the same if their names match, ignoring case. */
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof Item other && name.get().equalsIgnoreCase(other.name.get());
     }
 
-    private String getString(String[] group) {
+    @Override
+    public int hashCode() {
+        return name.get().toLowerCase(Locale.ROOT).hashCode();
+    }
+
+    private String getString(String... group) {
         return ItemManager.getInstance().getString(group);
     }
 
-    private String[] getStrings(String[] group) {
+    private String[] getStrings(String... group) {
         return ItemManager.getInstance().getStrings(group);
     }
 
-    private int getInt(String[] group) {
+    private int getInt(String... group) {
         return ItemManager.getInstance().getInt(group);
     }
 
-    private Boolean getBoolean(String[] group) {
+    private boolean getBoolean(String... group) {
         return ItemManager.getInstance().getBoolean(group);
     }
 }

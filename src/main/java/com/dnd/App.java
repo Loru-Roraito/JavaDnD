@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import com.dnd.backend.GameCharacter;
 import com.dnd.backend.GroupManager;
+import com.dnd.frontend.Dialogs;
 import com.dnd.frontend.ViewModel;
 import com.dnd.frontend.language.Constants;
 import com.dnd.frontend.language.DefinitionManager;
@@ -81,43 +82,11 @@ public class App extends Application {
             return true; // No unsaved changes, allow close
         }
         
-        // Show confirmation dialog
-        Alert alert = new Alert(Alert.AlertType.NONE);
-        alert.setTitle(getTranslation("UNSAVED_CHANGES"));
-        alert.setHeaderText(getTranslation("WARNING_MULTIPLE_UNSAVED"));
-        alert.setContentText(getTranslation("SAVE_ALL_BEFORE_CLOSING"));
-        
-        ButtonType saveAllButton = new ButtonType(getTranslation("SAVE_ALL"));
-        ButtonType dontSaveButton = new ButtonType(getTranslation("DONT_SAVE"));
-        ButtonType cancelButton = new ButtonType(getTranslation("CANCEL"), ButtonBar.ButtonData.CANCEL_CLOSE);
-        
-        // Apply CSS to the alert dialog
-        alert.getDialogPane().getStylesheets().add(
-            getClass().getResource("/styles.css").toExternalForm()
-        );
-        
-        alert.getButtonTypes().setAll(saveAllButton, dontSaveButton, cancelButton);
-        
-        Optional<ButtonType> result = alert.showAndWait();
-        
-        if (result.isPresent()) {
-            if (result.get() == saveAllButton) {
-                // Try to save all unsaved tabs
-                for (CharacterTab characterTab : unsavedTabs) {
-                    boolean saved = characterTab.saveCharacter();
-                    if (!saved) {
-                        // If any save fails or is cancelled, cancel the close
-                        return false;
-                    }
-                }
-                return true; // All saves succeeded
-            } else if (result.get() == dontSaveButton) {
-                return true; // User chose not to save, allow close
-            }
-            return false; // User cancelled
-        }
-        
-        return false; // Dialog was closed without selection
+        return switch (Dialogs.askUnsaved("WARNING_MULTIPLE_UNSAVED", "SAVE_ALL_BEFORE_CLOSING", "SAVE_ALL")) {
+            case SAVE -> unsavedTabs.stream().allMatch(CharacterTab::saveCharacter); // stops at the first failed save
+            case DONT_SAVE -> true;
+            case CANCEL -> false;
+        };
     }
 
     private void initializeTabPane(Stage stage) {
@@ -154,24 +123,12 @@ public class App extends Application {
         launch();
     }
 
-    private String getTranslation(String key) {
-        return TranslationManager.getTranslation(key);
-    }
-
-    private String[] getStrings (String[] key) {
-        return GroupManager.getInstance().getStrings(key);
-    }
-
-    private String getString (String[] key) {
-        return GroupManager.getInstance().getString(key);
-    }
-    
     private String showLanguageDialog() {
         Alert alert = new Alert(Alert.AlertType.NONE);
         alert.setTitle("Language / Lingua");
         alert.setHeaderText("Select your language / Seleziona la lingua");
         
-        for (String language : getStrings(new String[] {"languages"})) {
+        for (String language : GroupManager.getInstance().getStrings("languages")) {
             ButtonType buttonType = new ButtonType(language);
             alert.getButtonTypes().add(buttonType);
         }
@@ -187,6 +144,6 @@ public class App extends Application {
         if (result.isEmpty() || result.get() == cancelButton) {
             return null;
         }
-        return getString(new String[] {"languages", result.get().getText()});
+        return GroupManager.getInstance().getString("languages", result.get().getText());
     }
 }

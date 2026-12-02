@@ -157,22 +157,22 @@ public class MagicTab extends Tab {
 
                     int newIndex = j;
                     Runnable updateAvailableSlots = () -> {
-                        if (character.getSelectableSpellslot(index).get() > newIndex) {
+                        if (character.getAvailableSpellSlot(index).get() > newIndex) {
                             spellLevel.setSelected(true);
                         } else {
                             spellLevel.setSelected(false);
                         }
                     };
-                    character.getSelectableSpellslot(index).addListener(_ -> {
+                    character.getAvailableSpellSlot(index).addListener(_ -> {
                         updateAvailableSlots.run();
                     });
                     updateAvailableSlots.run();
 
                     spellLevel.setOnAction(_ -> {
                         if (spellLevel.isSelected()) {
-                            character.getSelectableSpellslot(index).set(character.getSelectableSpellslot(index).get() + 1);
+                            character.getAvailableSpellSlot(index).set(character.getAvailableSpellSlot(index).get() + 1);
                         } else {
-                            character.getSelectableSpellslot(index).set(character.getSelectableSpellslot(index).get() - 1);
+                            character.getAvailableSpellSlot(index).set(character.getAvailableSpellSlot(index).get() - 1);
                         }
                     });
                 }
@@ -214,7 +214,7 @@ public class MagicTab extends Tab {
             for (int i = 0; i < character.getSelectableSpells().size(); i++) {
                 CustomObservableList<Spell> spells = character.getSpells(i);
                 for (Spell spell : spells.getList()) {
-                    int spellLevel = getSpellInt(new String[]{spell.getName(), "level"});
+                    int spellLevel = getSpellInt(spell.getName(), "level");
                     VBox levelBox = levelBoxes[spellLevel - 1];
 
                     TooltipLabel spellLabel = new TooltipLabel(spell, mainTabPane);
@@ -496,7 +496,7 @@ public class MagicTab extends Tab {
         return TranslationManager.getTranslation(key);
     }
 
-    private int getSpellInt(String[] key) {
-        return SpellManager.getInstance().getSpellInt(key);
+    private int getSpellInt(String... key) {
+        return SpellManager.getInstance().getInt(key);
     }
 }

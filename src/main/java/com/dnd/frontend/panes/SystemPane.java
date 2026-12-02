@@ -28,7 +28,7 @@ public class SystemPane extends GridPane {
         generationLabel.managedProperty().bind(character.isEditing());
 
         ObservableList<String> generations = FXCollections.observableArrayList();
-        generations.addAll(getStrings(new String[] {"generation_methods"}));
+        generations.addAll(getStrings("generation_methods"));
 
         TooltipComboBox generationComboBox = new TooltipComboBox(generations, mainTabPane);
         add(generationComboBox, 0, 1); // Add the ComboBox to the GridPane (Column 0, Row 1);
@@ -50,7 +50,7 @@ public class SystemPane extends GridPane {
         healthLabel.managedProperty().bind(character.isEditing());
 
         ObservableList<String> healths = FXCollections.observableArrayList();
-        for (String healthKey : getStrings(new String[] {"health_methods"})) {
+        for (String healthKey : getStrings("health_methods")) {
             healths.add(getTranslation(healthKey));
         }
 
@@ -286,7 +286,7 @@ public class SystemPane extends GridPane {
         return TranslationManager.getOriginal(key);
     }
 
-    private String[] getStrings(String[] key) {
+    private String[] getStrings(String... key) {
         return GroupManager.getInstance().getStrings(key);
     }
 }

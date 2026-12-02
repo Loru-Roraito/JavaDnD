@@ -223,6 +223,7 @@ public class ViewModel {
         bindObservableInteger(backend.getCurrentHealth());
 
         bindObservableInteger(backend.getFixedHealth());
+        bindObservableInteger(backend.getCustomizedHealth());
 
         bindObservableInteger(backend.getExhaustion());
 
@@ -347,8 +348,8 @@ public class ViewModel {
             bindObservableInteger(backend.getMaximumHitDie(i));
         }
 
-        moneysShown = new SimpleStringProperty[5];
-        for (int i = 0; i < 5; i++) {
+        moneysShown = new SimpleStringProperty[GameCharacter.COIN_TYPES];
+        for (int i = 0; i < GameCharacter.COIN_TYPES; i++) {
             moneysShown[i] = new SimpleStringProperty(backend.getMoneyShown(i).get());
             bindObservableString(moneysShown[i], backend.getMoneyShown(i));
         }
@@ -380,9 +381,9 @@ public class ViewModel {
             bindObservableString(backgroundEquipment[i], backend.getBackgroundEquipment(i));
         }
 
-        for (int i = 0; i < 9; i ++) {
+        for (int i = 0; i < GameCharacter.SPELL_LEVELS; i++) {
             bindObservableInteger(backend.getSpellSlot(i));
-            bindObservableInteger(backend.getSelectableSpellslot(i));
+            bindObservableInteger(backend.getAvailableSpellSlot(i));
         }
 
         int skillCount = backend.getSkillNames().length;
@@ -493,7 +494,7 @@ public class ViewModel {
         for (int i = 0; i < maxClasses; i++) {
             ObservableList<String> selectableFeat = FXCollections.observableArrayList();
             selectableFeats.add(selectableFeat);
-            updateList(selectableFeat, backend.getNewSelectableFeats(i));
+            updateList(selectableFeat, backend.getSelectableFeats(i));
             
             ObservableList<String> selectableFightingStyle = FXCollections.observableArrayList();
             selectableFightingStyles.add(selectableFightingStyle);
@@ -636,11 +637,11 @@ public class ViewModel {
 
     // Editors
 
-    public void AbilityBasePlus(int index) {
+    public void abilityBasePlus(int index) {
         backend.getAbilityBase(index).set(backend.getAbilityBase(index).get() + 1);
     }
 
-    public void AbilityBaseMinus(int index) {
+    public void abilityBaseMinus(int index) {
         backend.getAbilityBase(index).set(backend.getAbilityBase(index).get() - 1);
     }
 
@@ -943,8 +944,8 @@ public class ViewModel {
         return backend.getSpellSlot(index);
     }
 
-    public ObservableInteger getSelectableSpellslot(int index) {
-        return backend.getSelectableSpellslot(index);
+    public ObservableInteger getAvailableSpellSlot(int index) {
+        return backend.getAvailableSpellSlot(index);
     }
 
     public ObservableInteger getMaxCantrips(int index) {
@@ -1025,6 +1026,10 @@ public class ViewModel {
 
     public ObservableInteger getFixedHealth() {
         return backend.getFixedHealth();
+    }
+
+    public ObservableInteger getCustomizedHealth() {
+        return backend.getCustomizedHealth();
     }
 
     public ObservableInteger getHitDie(int index) {
@@ -1245,8 +1250,8 @@ public class ViewModel {
         backend.fill(firstTime);
     }
 
-    public Boolean save(Boolean newFile) {
-        Boolean saveSuccessful = backend.save(newFile, stage);
+    public boolean save(boolean newFile) {
+        boolean saveSuccessful = backend.save(newFile, stage);
         if (saveSuccessful) {
             characterTab.setSaved();
         }
