@@ -77,6 +77,7 @@ public class GameCharacter {
     private final ObservableString languageTwo = new ObservableString(RANDOM);
     private final ObservableString height = new ObservableString("");
     private final ObservableString weight = new ObservableString("");
+    private final Portrait portrait = new Portrait();
     private final ObservableString name = new ObservableString("");
     private final ObservableString gender = new ObservableString(RANDOM);
     private final ObservableString lineage = new ObservableString(RANDOM);
@@ -512,6 +513,15 @@ public class GameCharacter {
 
     public ObservableString getWeight() {
         return weight;
+    }
+
+    public Portrait getPortrait() {
+        return portrait;
+    }
+
+    /** Picks new random colors and features for the portrait. */
+    public void randomizePortrait() {
+        PortraitCatalog.randomize(portrait, species.get(), gender.get());
     }
 
     public ObservableString getGender() {
@@ -3015,6 +3025,7 @@ public class GameCharacter {
         copy.shield.set(shield.get());
         copy.finesseAbility.set(finesseAbility.get());
         copy.userDescription.set(userDescription.get());
+        copy.portrait.copyFrom(portrait);
         copy.currentHealth.set(currentHealth.get());
         copy.customHealth.set(customHealth.get());
         copy.customAC.set(customAC.get());
@@ -3055,6 +3066,7 @@ public class GameCharacter {
         fillIfRandom(species, List.of(GROUPS.getStrings("species")));
         fillIfRandom(background, List.of(GROUPS.getStrings("backgrounds")));
         fillIfRandom(alignment, List.of(GROUPS.getStrings("alignments")));
+        PortraitCatalog.fillMissing(portrait, species.get(), gender.get()); // after species and gender
 
         fillLater(firstTime);
     }

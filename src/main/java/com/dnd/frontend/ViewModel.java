@@ -1,6 +1,8 @@
 package com.dnd.frontend;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.dnd.backend.GameCharacter;
@@ -39,6 +41,7 @@ public class ViewModel {
     private final StringProperty languageTwo;
     private final StringProperty height;
     private final StringProperty weight;
+    private final Map<String, StringProperty> portrait = new HashMap<>();
     private final StringProperty name;
     private final StringProperty gender;
     private final StringProperty lineage;
@@ -781,6 +784,20 @@ public class ViewModel {
 
     public StringProperty getWeight() {
         return weight;
+    }
+
+    /** A portrait color ("#rrggbb", keyed by PortraitCatalog.Tint) or variant number (keyed by PortraitCatalog.Layer). */
+    public StringProperty getPortraitValue(String key) {
+        return portrait.computeIfAbsent(key, k -> {
+            ObservableString back = backend.getPortrait().get(k);
+            StringProperty front = new SimpleStringProperty(back.get());
+            bindObservableString(front, back);
+            return front;
+        });
+    }
+
+    public void randomizePortrait() {
+        backend.randomizePortrait();
     }
 
     public StringProperty getName() {

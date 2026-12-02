@@ -6,6 +6,7 @@ import com.dnd.frontend.Layouts;
 import com.dnd.frontend.NumericFields;
 import com.dnd.frontend.ViewModel;
 import com.dnd.frontend.language.TranslationManager;
+import com.dnd.frontend.portrait.PortraitPane;
 import com.dnd.frontend.tooltip.TooltipLabel;
 
 import javafx.beans.binding.Bindings;
@@ -85,6 +86,10 @@ public class ExtraTab extends Tab{
         // and push the custom values far down
         VBox leftColumn = new VBox(8, parametersBox, customValues);
         gridPane.add(leftColumn, 0, 0, 1, 2);
+
+        TitledPane portrait = new TitledPane(getTranslation("PORTRAIT"), new PortraitPane(character));
+        portrait.setCollapsible(false);
+        gridPane.add(portrait, 1, 0, 1, 2);
         GridPane customGrid = new GridPane();
         customGrid.getStyleClass().add("grid-pane");
         customValues.setContent(customGrid);
