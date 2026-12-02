@@ -10,11 +10,10 @@
     Size variables, just for easiness of modification
     radius 5.01px
     width 1px
-    padding 2px
-    hpadding 1.02px
-    vpadding 1.01px
-    hgap 3px
-    vgap 2.02px
+    padding 2px (4px for grids)
+    hgap 6px
+    vgap 4px
+    The font size is set from Java (Layouts.baseFontSize) to fit the screen
     */
 }
 
@@ -47,8 +46,8 @@
     transition: all 0.2s ease-in-out;
     -fx-transition: all 0.2s ease-in-out;
 
-    padding: 2px; /* Standard CSS padding */
-    -fx-padding: 2px; /* JavaFX-specific padding */
+    padding: 3px 8px; /* Standard CSS padding */
+    -fx-padding: 3px 8px; /* JavaFX-specific padding */
 
     border-color: #b19c6d; /* Standard CSS border color*/
     -fx-border-color: #b19c6d; /* JavaFX-specific border color */
@@ -140,17 +139,17 @@
     font-weight: bold;
     -fx-font-weight: bold;
     
-    padding: 2px; /* Padding around the title */
-    -fx-padding: 2px; /* Padding around the title */
+    padding: 3px 6px; /* Padding around the title */
+    -fx-padding: 3px 6px; /* Padding around the title */
 }
 
 /* Style for the GridPane */
 .grid-pane {
-    padding: 2px; /* Padding around the GridPane */
-    -fx-padding: 2px; /* Padding around the GridPane */
+    padding: 4px; /* Padding around the GridPane */
+    -fx-padding: 4px; /* Padding around the GridPane */
 
-    -fx-hgap: 3px; /* Horizontal gap between columns */
-    -fx-vgap: 2.02px; /* Vertical gap between rows */
+    -fx-hgap: 6px; /* Horizontal gap between columns */
+    -fx-vgap: 4px; /* Vertical gap between rows */
     background-color: #f9f4e4; /* Light gray background */
     -fx-background-color: #f9f4e4; /* Light gray background */
     
@@ -183,8 +182,8 @@
 
     -fx-text-fill: #3d2723; /* JavaFX-specific text color */
 
-    padding: 2px; /* Standard CSS padding */
-    -fx-padding: 2px; /* JavaFX-specific padding */
+    padding: 2px 6px; /* Standard CSS padding */
+    -fx-padding: 2px 6px; /* JavaFX-specific padding */
 
     font-weight: bold;
     -fx-font-weight: bold;
@@ -338,8 +337,8 @@
     border-radius: 5.01px; /* Standard CSS border radius */
     -fx-border-radius: 5.01px; /* JavaFX-specific border radius */
 
-    padding: 1.02px 1.01px; /* Standard CSS padding */
-    -fx-padding: 1.02px 1.01px; /* JavaFX-specific padding */
+    padding: 1px 2px; /* Standard CSS padding */
+    -fx-padding: 1px 2px; /* JavaFX-specific padding */
 
     /* Ensure the background respects the rounded corners */
     -fx-background-radius: 5.01px; /* Match the border radius */
@@ -555,10 +554,10 @@
     -fx-background-insets: 0; /* Prevent background from overflowing */
 }
 
-/* Hover effect for ComboBox items */
+/* Hover effect for list items */
 .list-cell:hover {
-    background-color: #d3d3d3; /* Standard CSS background color */
-    -fx-background-color: #d3d3d3; /* JavaFX-specific background color */
+    background-color: #f7eed8; /* Standard CSS background color */
+    -fx-background-color: #f7eed8; /* JavaFX-specific background color */
 
     color: #000000; /* Standard CSS text color */
     -fx-text-fill: #000000; /* JavaFX-specific text color */
@@ -610,6 +609,9 @@
 
     border-radius: 5.01px; /* Standard CSS */
     -fx-border-radius: 5.01px; /* JavaFX-specific */
+
+    padding: 2px 5px; /* Standard CSS */
+    -fx-padding: 2px 5px; /* JavaFX-specific */
 }
 
 /* Hover effect for TextField */

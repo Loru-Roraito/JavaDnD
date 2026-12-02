@@ -23,6 +23,7 @@ import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 
@@ -41,16 +42,15 @@ public class EquipmentPane extends GridPane {
         GridPane moneyPane = new GridPane();
         moneyPane.getStyleClass().add("grid-pane");
 
-        // TODO: dynamic
-        int width = 40;
-
         String[] coins = {"COPPER", "SILVER", "ELECTRUM", "GOLD", "PLATINUM"}; // same order as the character's money
         for (int i = 0; i < coins.length; i++) {
             TooltipLabel coinLabel = new TooltipLabel(getTranslation(coins[i]) + ":", getTranslation(coins[i]), mainTabPane);
             TextField coinField = new TextField();
             coinField.setTextFormatter(NumericFields.digits());
             coinField.textProperty().bindBidirectional(character.getMoneyShown(i));
-            coinField.setPrefWidth(width);
+            coinField.setPrefColumnCount(3); // sized in characters, so it follows the font size
+            coinField.setMinWidth(26);
+            coinLabel.setMinWidth(Region.USE_PREF_SIZE); // the fields shrink first, the coin names stay readable
             moneyPane.add(coinLabel, i * 2, 0);
             moneyPane.add(coinField, i * 2 + 1, 0);
         }

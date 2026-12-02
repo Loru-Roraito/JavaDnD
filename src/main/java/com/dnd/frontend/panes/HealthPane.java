@@ -9,6 +9,7 @@ import com.dnd.frontend.tooltip.TooltipLabel;
 import com.dnd.utils.Numbers;
 import com.dnd.utils.observables.ObservableInteger;
 
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
@@ -27,6 +28,7 @@ public class HealthPane extends GridPane {
         getStyleClass().add("grid-pane");
 
         HBox healthBox = new HBox(5);
+        healthBox.setAlignment(Pos.CENTER_LEFT); // keep labels on the same line as their fields
         TooltipLabel hpLabel = new TooltipLabel(getTranslation("HIT_POINTS") + ": ", getTranslation("HIT_POINTS"), mainTabPane);
         healthBox.getChildren().add(hpLabel);
         add(healthBox, 0, 0, 4, 1);
@@ -48,8 +50,9 @@ public class HealthPane extends GridPane {
             currentHp.setText(character.getCurrentHealthShown().get());
         });
         currentHp.setText(character.getCurrentHealthShown().get());
-        // TODO: dynamic
-        currentHp.setMaxWidth(60);
+        // Sized in characters, so it follows the font size
+        currentHp.setPrefColumnCount(3);
+        hpCustom.setPrefColumnCount(3);
 
         Label slash = new Label("/");
         healthBox.getChildren().add(slash);
@@ -74,8 +77,9 @@ public class HealthPane extends GridPane {
             temporaryHP.setText(character.getTemporaryHPShown().get());
         });
         temporaryHP.setText(character.getTemporaryHPShown().get());
-        temporaryHP.setMaxWidth(60);
-        HBox temporaryBox = new HBox(temporaryLabel, temporaryHP);
+        temporaryHP.setPrefColumnCount(3);
+        HBox temporaryBox = new HBox(5, temporaryLabel, temporaryHP);
+        temporaryBox.setAlignment(Pos.CENTER_LEFT);
         add(temporaryBox, 0, 1, 4, 1); // Span across 4 columns
 
         int[] hitDies = {6, 8, 10, 12};
@@ -125,8 +129,6 @@ public class HealthPane extends GridPane {
         add(hitDieBox, 0, 2, 4, 1); // Span across 4 columns
         
         TooltipLabel initiativeLabel = new TooltipLabel(getTranslation("INITIATIVE_BONUS") + ":", getTranslation("INITIATIVE_BONUS"), mainTabPane);
-        add(initiativeLabel, 0, 3); // Add the label to the GridPane (Column 0, Row 0)
-        GridPane.setColumnSpan(initiativeLabel, 3);
 
         Button initiativeButton = new Button(String.valueOf(character.getInitiativeBonus().get()));
         character.getInitiativeBonus().addListener(_ -> {
@@ -137,7 +139,10 @@ public class HealthPane extends GridPane {
         initiativeButton.setOnAction(_ -> {
             infoTab.throwDie(1, 20, character.getInitiativeBonus().get(), character.getInvisible().get(), !character.getIncapacitated().get(), -1);
         });
-        add(initiativeButton, 1, 3);
+        // Label and button in one row box, like the other rows (in separate grid cells the button overlapped the label)
+        HBox initiativeBox = new HBox(5, initiativeLabel, initiativeButton);
+        initiativeBox.setAlignment(Pos.CENTER_LEFT);
+        add(initiativeBox, 0, 3, 4, 1);
 
         TooltipLabel passivePerception = new TooltipLabel("", getTranslation("PASSIVE_PERCEPTION"), mainTabPane);
         Runnable updatePassivePerception = () -> {
@@ -176,7 +181,8 @@ public class HealthPane extends GridPane {
         TooltipLabel heroicInspirationLabel = new TooltipLabel(getTranslation("HEROIC_INSPIRATION") + ": ", getTranslation("HEROIC_INSPIRATION"), mainTabPane);
         CheckBox heroicInspirationCheckBox = new CheckBox();
         heroicInspirationCheckBox.selectedProperty().bindBidirectional(character.getHeroicInspiration());
-        HBox heroicInspirationBox = new HBox(heroicInspirationLabel, heroicInspirationCheckBox);
+        HBox heroicInspirationBox = new HBox(5, heroicInspirationLabel, heroicInspirationCheckBox);
+        heroicInspirationBox.setAlignment(Pos.CENTER_LEFT);
         add(heroicInspirationBox, 0, 7, 4, 1);
 
         generateHealthUI();

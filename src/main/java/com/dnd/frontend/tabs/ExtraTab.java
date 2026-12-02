@@ -8,6 +8,7 @@ import com.dnd.backend.CustomItemWriter;
 import com.dnd.backend.CustomBackgroundWriter;
 import com.dnd.backend.GroupManager;
 import com.dnd.backend.ItemManager;
+import com.dnd.frontend.Layouts;
 import com.dnd.frontend.NumericFields;
 import com.dnd.frontend.ViewModel;
 import com.dnd.frontend.language.TranslationManager;
@@ -97,11 +98,12 @@ public class ExtraTab extends Tab{
         });
         updateTypeVisibility.run();
 
-        gridPane.add(parametersBox, 0, 0);
-
         TitledPane customValues = new TitledPane();
         customValues.setText(getTranslation("CUSTOM_VALUES"));
-        gridPane.add(customValues, 0, 1);
+        // Stacked in one column: in separate grid rows the tall panels on the right stretch the rows
+        // and push the custom values far down
+        VBox leftColumn = new VBox(8, parametersBox, customValues);
+        gridPane.add(leftColumn, 0, 0, 1, 2);
         GridPane customGrid = new GridPane();
         customGrid.getStyleClass().add("grid-pane");
         customValues.setContent(customGrid);
@@ -110,7 +112,7 @@ public class ExtraTab extends Tab{
         TextField hpField = new TextField();
         NumericFields.bind(hpField, character.getCustomHealth(), 4);
 
-        HBox hpBox = new HBox(5);
+        HBox hpBox = Layouts.row();
         hpBox.getChildren().add(hpLabel);
         hpBox.getChildren().add(hpField);
         customGrid.add(hpBox, 0, 0, 3 ,1);
@@ -119,7 +121,7 @@ public class ExtraTab extends Tab{
         TextField customArmorClassField = new TextField();
         NumericFields.bind(customArmorClassField, character.getCustomAC(), 2);
 
-        HBox customArmorClassBox = new HBox(5);
+        HBox customArmorClassBox = Layouts.row();
         customArmorClassBox.getChildren().add(customArmorClassLabel);
         customArmorClassBox.getChildren().add(customArmorClassField);
         customGrid.add(customArmorClassBox, 0, 1, 3 ,1);
@@ -160,7 +162,7 @@ public class ExtraTab extends Tab{
         itemName.setPromptText(getTranslation("ITEM_NAME"));
         itemBox.getChildren().add(itemName);
 
-        HBox itemWeightBox = new HBox(5);
+        HBox itemWeightBox = Layouts.row();
 
         TextField itemWeight = new TextField();
         itemWeight.setPromptText(getTranslation("ITEM_WEIGHT"));
@@ -169,7 +171,7 @@ public class ExtraTab extends Tab{
         itemWeightBox.getChildren().addAll(itemWeight, itemWeightUnitLabel);
         itemBox.getChildren().add(itemWeightBox);
 
-        HBox costBox = new HBox(5);
+        HBox costBox = Layouts.row();
 
         TextField itemCost = new TextField();
         itemCost.setPromptText(getTranslation("ITEM_COST"));
@@ -194,7 +196,7 @@ public class ExtraTab extends Tab{
 
         VBox weaponBox = new VBox(5);
 
-        HBox damageBox = new HBox(5);
+        HBox damageBox = Layouts.row();
         TextField hits = new TextField();
         hits.setPromptText(getTranslation("NUMBER_OF_HITS"));
         hits.setTextFormatter(NumericFields.digits());
@@ -229,7 +231,7 @@ public class ExtraTab extends Tab{
         masteryComboBox.getSelectionModel().selectFirst();
         weaponBox.getChildren().addAll(masteryLabel, masteryComboBox);
 
-        HBox rangeBox = new HBox(5);
+        HBox rangeBox = Layouts.row();
         TextField shortRange = new TextField();
         shortRange.setPromptText(getTranslation("SHORT_RANGE"));
         shortRange.setTextFormatter(NumericFields.digits());
@@ -243,7 +245,7 @@ public class ExtraTab extends Tab{
         ammoComboBox.getSelectionModel().selectFirst();
         weaponBox.getChildren().add(ammoComboBox);
 
-        HBox versatileDamageBox = new HBox(5);
+        HBox versatileDamageBox = Layouts.row();
         TextField versatileHits = new TextField();
         versatileHits.setPromptText(getTranslation("NUMBER_OF_HITS"));
         versatileHits.setTextFormatter(NumericFields.digits());
@@ -288,14 +290,14 @@ public class ExtraTab extends Tab{
         VBox armorBox = new VBox(5);
         TextField armorClass = new TextField();
 
-        HBox armorClassBox = new HBox(5);
+        HBox armorClassBox = Layouts.row();
         armorClass.setPromptText(getTranslation("STARTING_ARMOR_CLASS"));
         armorClass.setTextFormatter(NumericFields.digits());
         Label acLabel = new Label(getTranslation("AC") + ": ");
         armorClassBox.getChildren().addAll(acLabel, armorClass);
         armorBox.getChildren().add(armorClassBox);
 
-        HBox dexterityBox = new HBox(5);
+        HBox dexterityBox = Layouts.row();
         ObservableList<String> dexterityModes = FXCollections.observableArrayList("NO_BONUS", "FULL_BONUS", "LIMITED_BONUS");
         TooltipComboBox dexterityMode = new TooltipComboBox(dexterityModes, mainTabPane);
         dexterityMode.setValue(getTranslation("FULL_BONUS"));
@@ -316,7 +318,7 @@ public class ExtraTab extends Tab{
             }
         });
 
-        HBox strengthBox = new HBox(5);
+        HBox strengthBox = Layouts.row();
         CheckBox strengthRequirement = new CheckBox(getTranslation("STRENGTH_REQUIREMENT"));
         TextField requiredStrength = new TextField();
         requiredStrength.setPromptText(getTranslation("STRENGTH_REQUIREMENT") + " ");
@@ -353,7 +355,7 @@ public class ExtraTab extends Tab{
         TooltipComboBox ability = new TooltipComboBox(FXCollections.observableArrayList(getStrings("abilities")), mainTabPane, false);
         ability.getSelectionModel().selectFirst();
 
-        HBox utilize1 = new HBox(5);
+        HBox utilize1 = Layouts.row();
         Label utilizeLabel1a = new Label(getTranslation("DC") + ": ");
         TextField utilizeField1a = new TextField();
         utilizeField1a.setTextFormatter(NumericFields.digits());
@@ -361,7 +363,7 @@ public class ExtraTab extends Tab{
         TextField utilizeField1b = new TextField();
         utilize1.getChildren().addAll(utilizeLabel1a, utilizeField1a, utilizeLabel1b, utilizeField1b);
 
-        HBox utilize2 = new HBox(5);
+        HBox utilize2 = Layouts.row();
         Label utilizeLabel2a = new Label(getTranslation("DC") + ": ");
         TextField utilizeField2a = new TextField();
         utilizeField2a.setTextFormatter(NumericFields.digits());
@@ -374,7 +376,7 @@ public class ExtraTab extends Tab{
         Runnable updateCraftItemsList = () -> {
             craftItemsBox.getChildren().clear();
             for (String item : craftItems.getList()) {
-                HBox newItemBox = new HBox(5);
+                HBox newItemBox = Layouts.row();
                 ItemEntry entry = ItemEntry.parse(item);
                 String itemText = entry.withName(getTranslation(entry.name())).toString();
                 Label itemLabel = new Label("    " + itemText);
@@ -798,14 +800,14 @@ public class ExtraTab extends Tab{
         configListView(skillsList);
         backgroundBox.getChildren().addAll(skillsLabel, skillsList);
 
-        HBox featsBox = new HBox(5);
+        HBox featsBox = Layouts.row();
         Label featLabel = new Label(getTranslation("FEAT") + ": ");
         TooltipComboBox featComboBox = new TooltipComboBox(FXCollections.observableArrayList(getOriginFeats()), mainTabPane);
         featComboBox.getSelectionModel().selectFirst();
         featsBox.getChildren().addAll(featLabel, featComboBox);
         backgroundBox.getChildren().add(featsBox);
 
-        HBox toolsBox = new HBox(5);
+        HBox toolsBox = Layouts.row();
         Label toolLabel = new Label(getTranslation("TOOL") + ": ");
         TooltipComboBox toolComboBox = new TooltipComboBox(FXCollections.observableArrayList(getTools()), mainTabPane);
         toolComboBox.getSelectionModel().selectFirst();
@@ -819,7 +821,7 @@ public class ExtraTab extends Tab{
         Runnable updateEquipmentList = () -> {
             itemsBox.getChildren().clear();
             for (String item : equipmentItems.getList()) {
-                HBox newItemBox = new HBox(5);
+                HBox newItemBox = Layouts.row();
                 ItemEntry entry = ItemEntry.parse(item);
                 String itemText = entry.withName(getTranslation(entry.name())).toString();
                 Label itemLabel = new Label("    " + itemText);
@@ -838,7 +840,7 @@ public class ExtraTab extends Tab{
         
         equipmentsA.setOnSubmit(equipmentItems::add);
 
-        HBox equipmentsBox = new HBox(5);
+        HBox equipmentsBox = Layouts.row();
         TextField equipmentsB = new TextField();
         equipmentsB.setPromptText(getTranslation("EQUIPMENT_B"));
         equipmentsB.setTextFormatter(NumericFields.digits());
@@ -1001,6 +1003,11 @@ public class ExtraTab extends Tab{
         refreshBackgrounds.run();
 
         // Set the GridPane inside a ScrollPane so long forms remain usable.
+        Layouts.percentColumns(gridPane, 24, 34, 42);
+        Layouts.alignTop(gridPane);
+        for (TitledPane pane : new TitledPane[] {customValues, customItemsPane, customBackgroundsPane}) {
+            pane.setMaxWidth(Double.MAX_VALUE);
+        }
         ScrollPane scrollPane = new ScrollPane(gridPane);
         scrollPane.setFitToWidth(true);
         scrollPane.setPannable(true);

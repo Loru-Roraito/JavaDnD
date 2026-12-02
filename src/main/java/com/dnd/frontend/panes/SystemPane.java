@@ -13,6 +13,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.control.TabPane;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
 
 public class SystemPane extends GridPane {
@@ -155,7 +156,6 @@ public class SystemPane extends GridPane {
         load.managedProperty().bind(character.isGenerator());
 
         TooltipButton shortRest = new TooltipButton(getTranslation("SHORT_REST"), mainTabPane);
-        add(shortRest, 2, 2);
         shortRest.visibleProperty().bind(character.isEditing().not().and(character.isLongResting().not()).and(character.isLevelingUp().not()));
         shortRest.setOnAction(_ -> {
             if (!character.isShortResting().get()) {
@@ -168,7 +168,6 @@ public class SystemPane extends GridPane {
         });
 
         TooltipButton longRest = new TooltipButton(getTranslation("LONG_REST"), mainTabPane);
-        add(longRest, 2, 3);
         longRest.visibleProperty().bind(character.isEditing().not().and(character.isShortResting().not()).and(character.isLevelingUp().not()));
         longRest.setOnAction(_ -> {
             if (!character.isLongResting().get()) {
@@ -195,7 +194,6 @@ public class SystemPane extends GridPane {
         TooltipButton levelUp = new TooltipButton(getTranslation("LEVEL_UP"), mainTabPane);
         TooltipButton addClass = new TooltipButton(getTranslation("ADD_CLASS"), mainTabPane);
         
-        add(levelUp, 2, 4);
         levelUp.setOnAction(_ -> {
             if (!character.isLevelingUp().get()) {
                 int classIndex = classTabs.getSelectionModel().getSelectedIndex();
@@ -213,7 +211,10 @@ public class SystemPane extends GridPane {
             }
         });
 
-        add(addClass, 2, 5);
+        // One row instead of a column of four: saves height. Hidden buttons keep their slot,
+        // so the visible ones never move (e.g. "Finish" stays where "Short Rest" was)
+        HBox actionsRow = new HBox(5, shortRest, longRest, levelUp, addClass);
+        add(actionsRow, 0, 2, 6, 1);
         addClass.setOnAction(_ -> {
             if (!character.isLevelingUp().get()) {
                 int classIndex;

@@ -8,6 +8,7 @@ import java.util.Optional;
 import com.dnd.backend.GameCharacter;
 import com.dnd.backend.GroupManager;
 import com.dnd.frontend.Dialogs;
+import com.dnd.frontend.Layouts;
 import com.dnd.frontend.ViewModel;
 import com.dnd.frontend.language.Constants;
 import com.dnd.frontend.language.DefinitionManager;
@@ -101,22 +102,23 @@ public class App extends Application {
     }
 
     private void initializeScene(Stage stage, BorderPane root) {
-        Scene scene = new Scene(root);
-
-        scene.getStylesheets().add(getClass().getResource("/styles.css").toExternalForm());
-
-        stage.setTitle(TranslationManager.getTranslation("MAIN_TITLE"));
-        stage.setScene(scene);
-
         // Get screen dimensions
         javafx.stage.Screen screen = javafx.stage.Screen.getPrimary();
         javafx.geometry.Rectangle2D bounds = screen.getVisualBounds();
 
+        // Give the scene an explicit size: otherwise it takes the preferred size of its content,
+        // which can be larger than the screen when the window is restored from maximized.
+        Scene scene = new Scene(root, bounds.getWidth() * 0.9, bounds.getHeight() * 0.9);
+        Layouts.applyStyle(scene); // stylesheet + font size that fits the screen
+
+        stage.setTitle(TranslationManager.getTranslation("MAIN_TITLE"));
+        stage.setScene(scene);
+
+        // Below this the panels get too cramped to be usable
+        stage.setMinWidth(Math.min(1024, bounds.getWidth()));
+        stage.setMinHeight(Math.min(640, bounds.getHeight()));
+
         stage.setMaximized(true);
-        
-        // Set maximum size to screen size
-        stage.setMaxWidth(bounds.getWidth());
-        stage.setMaxHeight(bounds.getHeight());
     }
 
     public static void main(String[] args) {

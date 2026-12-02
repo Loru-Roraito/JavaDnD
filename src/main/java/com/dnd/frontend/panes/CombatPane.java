@@ -34,7 +34,7 @@ public class CombatPane extends GridPane {
         TooltipButton bonusAttack = new TooltipButton(getTranslation("BONUS_ATTACK"), mainTabPane);
         add(bonusAttack, 0, 2);
         critical = new CheckBox(getTranslation("CRITICAL_HIT"));
-        add(critical, 0, 0);
+        add(critical, 0, 0, 2, 1); // spans both button columns, so it doesn't widen the first one
         TooltipButton bonusDamage = new TooltipButton(getTranslation("DAMAGE"), mainTabPane);
         add(bonusDamage, 1, 2);
         TooltipButton versatileDamage = new TooltipButton(getTranslation("DAMAGE"), mainTabPane);
@@ -96,6 +96,15 @@ public class CombatPane extends GridPane {
         for (int i = 0; i < character.getMaxWeaponMasteries(); i++) {
             character.getWeaponMastery(i).addListener(_ -> updateOffMastery.run());
         }
+
+        // An empty mastery label would still reserve a row
+        mainMastery.managedProperty().bind(mainMastery.textProperty().isNotEmpty());
+        offMastery.managedProperty().bind(offMastery.textProperty().isNotEmpty());
+
+        // Hidden buttons must not take space either, or they push the visible ones out of the panel
+        bonusAttack.managedProperty().bind(bonusAttack.visibleProperty());
+        bonusDamage.managedProperty().bind(bonusDamage.visibleProperty());
+        versatileDamage.managedProperty().bind(versatileDamage.visibleProperty());
 
         Runnable updateBonusDamage = () -> {
             Item offHand = character.getOffHand().get();

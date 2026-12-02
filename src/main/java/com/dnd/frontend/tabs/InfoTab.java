@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.dnd.backend.GameCharacter;
 import com.dnd.frontend.DieToast;
+import com.dnd.frontend.Layouts;
 import com.dnd.frontend.ViewModel;
 import com.dnd.frontend.language.TranslationManager;
 import com.dnd.frontend.panes.AbilitiesPane;
@@ -25,7 +26,6 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.layout.GridPane;
-import javafx.scene.layout.Priority;
 import javafx.stage.Stage;
 
 public class InfoTab extends Tab {
@@ -56,12 +56,21 @@ public class InfoTab extends Tab {
         addTitledPane("HEALTH", healthPane, 0, 1, 1, 1);
         addTitledPane("PARAMETERS", new ParametersPane(character, mainTabPane), 0, 2, 2, 1);
         EquipmentPane equipmentPane = new EquipmentPane(character, mainTabPane);
-        addTitledPane("EQUIPMENT", equipmentPane , 3, 3, 2, 2);
+        addTitledPane("EQUIPMENT", equipmentPane , 3, 3, 2, 1);
         TabPane classTabs = addClass(character, mainTabPane, 2, 1, 3, 2);
         systemPane = new SystemPane(mainTabPane, abilitiesPane, healthPane, classTabs, character, stage, this);
         addTitledPane("SYSTEM", systemPane, 4, 0, 1, 1);
         addTitledPane("PROFICIENCIES_AND_TRAITS", new ProficienciesPane(character, mainTabPane), 0, 3, 3, 1);
         addTitledPane("COMBAT", new CombatPane(mainTabPane, character, this), 1, 1, 1, 1);
+
+        // Fixed proportions: panels keep their place and size whatever they contain,
+        // and anything that doesn't fit scrolls inside its own panel.
+        // Columns: abilities | health, combat | parameters | proficiencies, equipment
+        // The minimum widths (in em, so they follow the font size) keep the abilities and system rows readable on small screens
+        Layouts.weightedColumns(gridPane, new double[] {33, 16, 18, 33}, new double[] {45, 17, 14, 24});
+        // Rows: health | combat | (class starts) | (equipment starts) | system
+        // The minimums let health, combat and system show their whole content when the screen allows it
+        Layouts.weightedRows(gridPane, new double[] {25, 18, 22, 23, 12}, new double[] {20.5, 13.5, 4, 4, 10});
 
         // Set the GridPane as the content of the tab
         setContent(gridPane);
@@ -72,10 +81,10 @@ public class InfoTab extends Tab {
         ScrollPane scrollPane = new ScrollPane(pane);
         scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scrollPane.setFitToWidth(true);
+        scrollPane.setFitToHeight(true); // content fills the panel; it only scrolls when it really doesn't fit
 
         TooltipTitledPane titledPane = new TooltipTitledPane(getTranslation(title), scrollPane);
-        GridPane.setVgrow(titledPane, Priority.ALWAYS);
-        GridPane.setHgrow(titledPane, Priority.ALWAYS);
+        Layouts.fillCell(titledPane);
         titledPane.setCollapsible(false);
         titledPane.setCursor(Cursor.DEFAULT);
         gridPane.add(titledPane, column, row);
@@ -176,8 +185,7 @@ public class InfoTab extends Tab {
             });
         }
 
-        GridPane.setVgrow(tabPane, Priority.ALWAYS);
-        GridPane.setHgrow(tabPane, Priority.ALWAYS);
+        Layouts.fillCell(tabPane);
         gridPane.add(tabPane, column, row);
         GridPane.setRowSpan(tabPane, rowSpan);
         GridPane.setColumnSpan(tabPane, columnSpan);

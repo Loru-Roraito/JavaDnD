@@ -13,6 +13,7 @@ public class TooltipButton extends Button {
     private String tooltipKey;
     public TooltipButton(String text, TabPane mainTabPane) {
         super(text);
+        setMinWidth(USE_PREF_SIZE); // never shrink a button to "..." when space is short
         this.mainTabPane = mainTabPane;
         tooltip = assignTooltip(text);
         tooltipKey = text;
@@ -30,6 +31,7 @@ public class TooltipButton extends Button {
 
     public TooltipButton(String text, String tooltipKey, TabPane mainTabPane) {
         super(text);
+        setMinWidth(USE_PREF_SIZE); // never shrink a button to "..." when space is short
         this.mainTabPane = mainTabPane;
         this.tooltip = assignTooltip(tooltipKey);
         this.tooltipKey = tooltipKey;

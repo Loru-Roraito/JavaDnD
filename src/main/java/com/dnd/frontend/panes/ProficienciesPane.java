@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.dnd.backend.GroupManager;
+import com.dnd.frontend.Layouts;
 import com.dnd.frontend.ViewModel;
 import com.dnd.frontend.language.DefinitionManager;
 import com.dnd.frontend.language.DescriptionManager;
@@ -13,7 +14,6 @@ import com.dnd.frontend.tooltip.TooltipLabel;
 import com.dnd.frontend.tooltip.TooltipTitledPane;
 import com.dnd.utils.items.Trait;
 
-import javafx.beans.binding.DoubleBinding;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -28,6 +28,7 @@ import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TitledPane;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
@@ -43,8 +44,7 @@ public class ProficienciesPane extends GridPane {
     public ProficienciesPane(ViewModel character, TabPane mainTabPane) {
         getStyleClass().add("grid-pane");
 
-        // TODO: I want it dynamic
-        DoubleBinding paneWidthBinding = mainTabPane.widthProperty().multiply(0.26);
+        Layouts.percentColumns(this, 100); // everything takes the full width of the panel
 
         this.character = character;
         this.choiceComboBoxes = new java.util.ArrayList<>();
@@ -210,9 +210,11 @@ public class ProficienciesPane extends GridPane {
         traitsPane.setContent(traitsScroll);
         add(traitsPane, 0, 6);
 
-        
-        proficienciesPane.maxWidthProperty().bind(paneWidthBinding);
-        traitsPane.maxWidthProperty().bind(paneWidthBinding);
+        // The traits take whatever height is left in the panel and scroll inside it,
+        // instead of making the whole panel scroll as well (two scrollbars side by side)
+        TooltipTitledPane.stretchWhenExpanded(traitsPane);
+        GridPane.setVgrow(traitsPane, Priority.ALWAYS);
+        traitsScroll.setPrefViewportHeight(80);
 
         // Add user notes TextArea
         TextArea notesArea = new TextArea();
@@ -223,8 +225,7 @@ public class ProficienciesPane extends GridPane {
         notesArea.textProperty().bindBidirectional(character.getUserDescription());
         
         add(notesArea, 0, 7);
-        
-        notesArea.maxWidthProperty().bind(paneWidthBinding);
+        notesArea.setPrefRowCount(4);
     }
 
     private void updateProficienciesBox(TextFlow textFlow, List<String> properties) {

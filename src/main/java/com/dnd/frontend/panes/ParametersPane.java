@@ -1,6 +1,7 @@
 package com.dnd.frontend.panes;
 
 import com.dnd.backend.GroupManager;
+import com.dnd.frontend.Layouts;
 import com.dnd.frontend.ViewModel;
 import com.dnd.frontend.language.TranslationManager;
 import com.dnd.frontend.tooltip.TooltipComboBox;
@@ -248,6 +249,12 @@ public class ParametersPane extends GridPane {
                 character.getDarkvision()
             )
         );
+
+        // Fields take the full width of the panel, so they don't change size with the selected value
+        Layouts.fillWidth(name);
+        for (TooltipComboBox comboBox : new TooltipComboBox[] {genderComboBox, speciesComboBox, lineageComboBox, backgroundComboBox, alignmentComboBox, sizeComboBox}) {
+            Layouts.fillWidth(comboBox);
+        }
 
         // Show/hide darkvision label based on value
         character.getDarkvision().addListener((_, _, newVal) -> {

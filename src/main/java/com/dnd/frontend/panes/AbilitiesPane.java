@@ -19,7 +19,9 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Priority;
 
 public class AbilitiesPane extends GridPane {
     private final ViewModel character;
@@ -66,6 +68,14 @@ public class AbilitiesPane extends GridPane {
         add(saveThrowsPane, 0, 1);
 
         GridPane.setRowSpan(skillsPane, 2);
+
+        // Both columns share the panel's width, instead of leaving an empty strip on the right
+        for (int i = 0; i < 2; i++) {
+            ColumnConstraints column = new ColumnConstraints();
+            column.setHgrow(Priority.ALWAYS);
+            column.setFillWidth(true);
+            getColumnConstraints().add(column);
+        }
     }
 
     private void setupAbilitiesGeneration() {

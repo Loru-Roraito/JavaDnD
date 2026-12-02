@@ -17,9 +17,7 @@ public final class Dialogs {
         alert.setTitle(translate("UNSAVED_CHANGES"));
         alert.setHeaderText(translate(headerKey));
         alert.setContentText(translate(contentKey));
-        alert.getDialogPane().getStylesheets().add(
-            Dialogs.class.getResource("/styles.css").toExternalForm()
-        );
+        Layouts.applyStyle(alert.getDialogPane());
 
         ButtonType save = new ButtonType(translate(saveKey));
         ButtonType dontSave = new ButtonType(translate("DONT_SAVE"));

@@ -7,6 +7,7 @@ import java.util.Map;
 
 import com.dnd.backend.GameCharacter;
 import com.dnd.backend.SpellManager;
+import com.dnd.frontend.Layouts;
 import com.dnd.frontend.ViewModel;
 import com.dnd.frontend.language.TranslationManager;
 import com.dnd.frontend.tooltip.TooltipComboBox;
@@ -19,6 +20,8 @@ import javafx.beans.binding.Bindings;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.geometry.Pos;
+import javafx.geometry.VPos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -29,6 +32,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
@@ -65,6 +69,20 @@ public class MagicTab extends Tab {
         GridPane gridPane = new GridPane();
         gridPane.getStyleClass().add("grid-pane");
         setContent(gridPane);
+        // Four equal columns; the two header rows take what they need, the three spell rows share the rest equally
+        Layouts.percentColumns(gridPane, 25, 25, 25, 25);
+        for (int row = 0; row < 5; row++) {
+            RowConstraints constraints = new RowConstraints();
+            constraints.setValignment(VPos.CENTER);
+            if (row >= 2) {
+                constraints.setPercentHeight(-1);
+                constraints.setVgrow(Priority.ALWAYS);
+                constraints.setPrefHeight(0); // equal share, whatever the content
+                constraints.setMinHeight(0);
+                constraints.setValignment(VPos.TOP);
+            }
+            gridPane.getRowConstraints().add(constraints);
+        }
 
         Button prepareSpellsButton = new Button(getTranslation("PREPARE_SPELLS"));
         prepareSpellsButton.setOnAction(_ -> openSpellSelectionWindow());
@@ -131,10 +149,9 @@ public class MagicTab extends Tab {
         updateValues.run();
 
         VBox cantripsBox = new VBox(5);
-        TooltipTitledPane cantripsPane = new TooltipTitledPane(getTranslation("CANTRIPS"), cantripsBox);
-        gridPane.add(cantripsPane, 0, 2);
-        GridPane.setVgrow(cantripsPane, Priority.ALWAYS);
-        GridPane.setHgrow(cantripsPane, Priority.ALWAYS);
+        TooltipTitledPane cantripsPane = new TooltipTitledPane(getTranslation("CANTRIPS"), scrolling(cantripsBox));
+        gridPane.add(cantripsPane, 0, 2, 1, 3); // cantrips take the whole first column, next to the 3x3 spell levels
+        Layouts.fillCell(cantripsPane);
 
         VBox[] levelBoxes = new VBox[9];
         for (int i = 0; i < 9; i++) {
@@ -184,9 +201,11 @@ public class MagicTab extends Tab {
 
             VBox levelBox = new VBox(5);
             levelBoxes[index] = levelBox;
-            TooltipTitledPane levelPane = new TooltipTitledPane("", levelBox);
-            GridPane.setVgrow(levelPane, Priority.ALWAYS);
-            GridPane.setHgrow(levelPane, Priority.ALWAYS);
+            TooltipTitledPane levelPane = new TooltipTitledPane("", scrolling(levelBox));
+            Layouts.fillCell(levelPane);
+            customHeader.setAlignment(Pos.CENTER_LEFT);
+            // keep the slot checkboxes at the right edge of the title bar
+            customHeader.prefWidthProperty().bind(levelPane.widthProperty().subtract(40));
             levelPane.setGraphic(customHeader);
             gridPane.add(levelPane, 1 + index / 3, 2 + index % 3);
         }
@@ -275,7 +294,7 @@ public class MagicTab extends Tab {
         ScrollPane spellScroll = new ScrollPane(spellLayout);
         spellScroll.setFitToWidth(true);
         Scene spellScene = new Scene(spellScroll, 400, 600);
-        spellScene.getStylesheets().add(getClass().getResource("/styles.css").toExternalForm());
+        Layouts.applyStyle(spellScene);
         spellStage.setScene(spellScene);
 
         VBox cantripsGrid = new VBox(5);
@@ -498,5 +517,13 @@ public class MagicTab extends Tab {
 
     private int getSpellInt(String... key) {
         return SpellManager.getInstance().getInt(key);
+    }
+
+    /** Wraps a list so it scrolls inside its panel instead of stretching the panel. */
+    private static ScrollPane scrolling(Region content) {
+        ScrollPane scrollPane = new ScrollPane(content);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setFitToWidth(true);
+        return scrollPane;
     }
 }
