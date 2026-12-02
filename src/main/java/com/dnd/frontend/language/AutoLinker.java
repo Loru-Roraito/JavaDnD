@@ -15,7 +15,8 @@ import com.dnd.frontend.tooltip.RichText;
  * <ul>
  *   <li>terms are matched case-sensitively, as whole words, longest first;</li>
  *   <li>only the first occurrence of each entry is linked, and never the entry being shown;</li>
- *   <li>nothing inside “quotes”, «quotes» or "quotes" (they name book chapters);</li>
+ *   <li>inside “quotes”, «quotes» or "quotes" only a whole quoted entry is linked (“Proficiency.”),
+ *       never a word that is part of a chapter name (“Damage and Healing”);</li>
  *   <li>a one-word term at the very start of a sentence is skipped ("Creatures that..." is just English);</li>
  *   <li>a term mapped to null is consumed but not linked: that's how never-link phrases hide the words inside them.</li>
  * </ul>
@@ -23,6 +24,7 @@ import com.dnd.frontend.tooltip.RichText;
 final class AutoLinker {
     private static final String WORD_CHARS = "\\p{L}\\p{N}'’\\-";
     private static final String SENTENCE_END = ".!?\n";
+    private static final String[] QUOTE_PAIRS = {"“”", "«»", "\"\""};
 
     private final Map<String, String> termToId;
     private final Pattern pattern;
@@ -97,7 +99,7 @@ final class AutoLinker {
             String id = termToId.get(term);
             if (id == null
                 || linked.contains(id)
-                || isInsideQuotes(text, matcher.start())
+                || isPartOfQuote(text, matcher.start(), matcher.end())
                 || (!term.contains(" ") && isSentenceStart(text, matcher.start(), startsSentence))) {
                 continue;
             }
@@ -108,11 +110,41 @@ final class AutoLinker {
         result.text(text.substring(position));
     }
 
-    private static boolean isInsideQuotes(String text, int index) {
-        String before = text.substring(0, index);
-        return before.lastIndexOf('“') > before.lastIndexOf('”')
-            || before.lastIndexOf('«') > before.lastIndexOf('»')
-            || before.chars().filter(c -> c == '"').count() % 2 == 1;
+    /**
+     * True if the match is inside quotes but isn't the whole quoted text: "Damage" in “Damage and Healing”
+     * (a chapter) is skipped, “Proficiency” or “Speed.” (an entry) is not.
+     */
+    private static boolean isPartOfQuote(String text, int start, int end) {
+        int[] quote = enclosingQuote(text, start);
+        if (quote == null) {
+            return false;
+        }
+        String quoted = text.substring(quote[0], quote[1]).strip().replaceAll("[.,;:!?]+$", "");
+        return !quoted.equals(text.substring(start, end));
+    }
+
+    /** Start and end of the quoted text around the index, or null if it isn't in quotes. */
+    private static int[] enclosingQuote(String text, int index) {
+        for (String pair : QUOTE_PAIRS) {
+            char open = pair.charAt(0);
+            char close = pair.charAt(1);
+            int openIndex;
+            if (open == close) { // "straight quotes": inside if an odd number of them comes before
+                long before = text.substring(0, index).chars().filter(c -> c == open).count();
+                if (before % 2 == 0) {
+                    continue;
+                }
+                openIndex = text.lastIndexOf(open, index - 1);
+            } else {
+                openIndex = text.lastIndexOf(open, index - 1);
+                if (openIndex < 0 || text.lastIndexOf(close, index - 1) > openIndex) {
+                    continue;
+                }
+            }
+            int closeIndex = text.indexOf(close, index);
+            return new int[] {openIndex + 1, closeIndex < 0 ? text.length() : closeIndex};
+        }
+        return null;
     }
 
     private static boolean isSentenceStart(String text, int index, boolean textStartsSentence) {
