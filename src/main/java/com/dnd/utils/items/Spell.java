@@ -55,9 +55,9 @@ public class Spell implements MyItems<Spell> {
         SpellManager spells = SpellManager.getInstance();
         school = spells.getString(nominative, "school");
         time = spells.getInt(nominative, "time");
-        timeSpan = spells.getString(nominative, "time_span");
+        timeSpan = spells.getString(nominative, "timeSpan");
         duration = spells.getInt(nominative, "duration");
-        durationSpan = spells.getString(nominative, "duration_span");
+        durationSpan = spells.getString(nominative, "durationSpan");
         level = spells.getInt(nominative, "level");
         range = spells.getInt(nominative, "range");
         concentration = spells.getBoolean(nominative, "concentration");

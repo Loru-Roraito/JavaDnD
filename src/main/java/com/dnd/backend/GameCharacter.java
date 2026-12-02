@@ -1169,6 +1169,7 @@ public class GameCharacter {
         }
 
         updateselectableClasses.run();
+        com.dnd.content.CustomContent.addListener(updateselectableClasses); // new or deleted custom classes
     }
 
     private void bindOriginFeat() {
@@ -2005,7 +2006,7 @@ public class GameCharacter {
                         boolean hasAttributes = true;
                         for (String attribute : attributes) {
                             hasAttributes = false;
-                            if (Arrays.asList(ITEMS.getStrings(weapon, "attributes")).contains(attribute)) {
+                            if (Arrays.asList(ITEMS.getStrings(weapon, "properties")).contains(attribute)) {
                                 hasAttributes = true;
                                 break;
                             }
@@ -2279,6 +2280,9 @@ public class GameCharacter {
             // in the 2024 rules only one tool proficiency is given for each background.
             // Done like this for future compatibility
             String tool = GROUPS.getString("backgrounds", background.get(), "tool");
+            if (tool.isEmpty()) {
+                tool = null; // background without a tool
+            }
             if (tool != null && !takenTools.contains(tool)) {
                 newTools.add(tool);
                 takenTools.add(tool);
@@ -2843,7 +2847,7 @@ public class GameCharacter {
                         boolean hasAttributes = true;
                         for (String attribute : attributes) {
                             hasAttributes = false;
-                            if (Arrays.asList(mainHand.get().getAttributes()).contains(attribute)) {
+                            if (Arrays.asList(mainHand.get().getProperties()).contains(attribute)) {
                                 hasMainProficiency.set(true);
                                 return;
                             }
@@ -2868,7 +2872,7 @@ public class GameCharacter {
                     boolean hasAttributes = true;
                     for (String attribute : attributes) {
                         hasAttributes = false;
-                        if (Arrays.asList(offHand.get().getAttributes()).contains(attribute)) {
+                        if (Arrays.asList(offHand.get().getProperties()).contains(attribute)) {
                             hasOffProficiency.set(true);
                             return;
                         }

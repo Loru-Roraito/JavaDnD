@@ -18,8 +18,8 @@ public class ItemManager extends Manager {
     private static final List<String> COINS = List.of("COPPER", "SILVER", "ELECTRUM", "GOLD", "PLATINUM");
     private static final ItemManager instance = new ItemManager();
 
-    private final Set<String> sets = new HashSet<>(Arrays.asList(GROUPS.getStrings("sets"))); // choose one element
-    private final Set<String> packages = new HashSet<>(Arrays.asList(GROUPS.getStrings("packages"))); // take all elements
+    private Set<String> sets = new HashSet<>(Arrays.asList(GROUPS.getStrings("sets"))); // choose one element
+    private Set<String> packages = new HashSet<>(Arrays.asList(GROUPS.getStrings("packages"))); // take all elements
     private final Map<String, String[]> namesByType = new HashMap<>();
     private String[] allItems;
 
@@ -29,6 +29,14 @@ public class ItemManager extends Manager {
 
     public static ItemManager getInstance() {
         return instance;
+    }
+
+    @Override
+    protected void onReload() {
+        sets = new HashSet<>(Arrays.asList(GROUPS.getStrings("sets")));
+        packages = new HashSet<>(Arrays.asList(GROUPS.getStrings("packages")));
+        namesByType.clear();
+        allItems = null;
     }
 
     @Override

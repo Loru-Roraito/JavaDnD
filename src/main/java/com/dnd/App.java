@@ -7,9 +7,11 @@ import java.util.Optional;
 
 import com.dnd.backend.GameCharacter;
 import com.dnd.backend.GroupManager;
+import com.dnd.content.CustomContent;
 import com.dnd.frontend.Dialogs;
 import com.dnd.frontend.Layouts;
 import com.dnd.frontend.ViewModel;
+import com.dnd.frontend.content.ContentTab;
 import com.dnd.frontend.language.Constants;
 import com.dnd.frontend.language.DescriptionManager;
 import com.dnd.frontend.language.Glossary;
@@ -47,6 +49,8 @@ public class App extends Application {
         Glossary.initialize(language);
         DescriptionManager.initialize(language);
         Constants.initialize(language);
+        CustomContent.migrate(); // custom files saved by older versions
+        CustomContent.reloadAll();
         BorderPane root = new BorderPane();
 
         // Initialize the TabPane
@@ -101,6 +105,8 @@ public class App extends Application {
         ViewModel character = new ViewModel(new GameCharacter(), stage, generatorTab);
         generatorTab.createSubTabPane(character);
         mainTabPane.getTabs().add(generatorTab);
+        mainTabPane.getTabs().add(new ContentTab()); // custom items, classes, spells, translations...
+        mainTabPane.getSelectionModel().select(generatorTab);
     }
 
     private void initializeScene(Stage stage, BorderPane root) {

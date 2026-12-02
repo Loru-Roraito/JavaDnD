@@ -14,6 +14,11 @@ public class SpellManager extends Manager {
     }
 
     @Override
+    protected void onReload() {
+        allSpells = null;
+    }
+
+    @Override
     protected String getJsonFileName() {
         return "spells.json";
     }

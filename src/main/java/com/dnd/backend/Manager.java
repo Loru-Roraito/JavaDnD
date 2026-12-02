@@ -21,6 +21,15 @@ public abstract class Manager {
 
     protected abstract String getJsonFileName();
 
+    /** Reads the file again (with the user's custom content), e.g. after custom content was saved. */
+    public void reload() {
+        initialize();
+        onReload();
+    }
+
+    /** Clears whatever a subclass computed from the data. */
+    protected void onReload() {}
+
     public void initialize() {
         String fileName = getJsonFileName();
         InputStream inputStream = Manager.class.getResourceAsStream("/" + fileName);
@@ -167,6 +176,12 @@ public abstract class Manager {
             return values;
         }
         return new Boolean[0];
+    }
+
+    /** A copy of the object at the given path (changing it doesn't change the data), or null if there is none. */
+    public JsonObject getObject(String... path) {
+        JsonElement node = resolve(path);
+        return node != null && node.isJsonObject() ? node.getAsJsonObject().deepCopy() : null;
     }
 
     /** Names of all top-level entries (items, spells, traits...). */

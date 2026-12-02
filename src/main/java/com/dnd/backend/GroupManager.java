@@ -18,6 +18,11 @@ public class GroupManager extends Manager {
     }
 
     @Override
+    protected void onReload() {
+        selectableFeats = null;
+    }
+
+    @Override
     protected String getJsonFileName() {
         return "groups.json";
     }

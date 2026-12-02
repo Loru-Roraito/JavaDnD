@@ -1,6 +1,10 @@
 package com.dnd.frontend.panes;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.dnd.backend.GroupManager;
+import com.dnd.content.CustomContent;
 import com.dnd.frontend.Layouts;
 import com.dnd.frontend.ViewModel;
 import com.dnd.frontend.language.TranslationManager;
@@ -66,6 +70,11 @@ public class ParametersPane extends GridPane {
         ObservableList<String> species = FXCollections.observableArrayList();
         species.addAll(getStrings("species"));
         species.add(0, "RANDOM");
+        CustomContent.addListener(() -> { // new or deleted custom species
+            List<String> updated = new ArrayList<>(List.of("RANDOM"));
+            updated.addAll(List.of(getStrings("species")));
+            species.setAll(updated);
+        });
 
         TooltipComboBox speciesComboBox = new TooltipComboBox(species);
         add(speciesComboBox, 0, 5);
@@ -135,6 +144,11 @@ public class ParametersPane extends GridPane {
         ObservableList<String> backgrounds = FXCollections.observableArrayList();
         backgrounds.addAll(getStrings("backgrounds"));
         backgrounds.add(0, "RANDOM");
+        CustomContent.addListener(() -> { // new or deleted custom backgrounds
+            List<String> updated = new ArrayList<>(List.of("RANDOM"));
+            updated.addAll(List.of(getStrings("backgrounds")));
+            backgrounds.setAll(updated);
+        });
 
         TooltipComboBox backgroundComboBox = new TooltipComboBox(backgrounds);
         add(backgroundComboBox, 0, 9);

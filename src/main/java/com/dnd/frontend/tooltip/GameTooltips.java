@@ -1,6 +1,7 @@
 package com.dnd.frontend.tooltip;
 
 import java.util.Arrays;
+import java.util.List;
 
 import com.dnd.backend.GameCharacter;
 import com.dnd.frontend.language.Constants;
@@ -48,11 +49,7 @@ public final class GameTooltips {
             text.text(", ").link("CONCENTRATION");
         }
 
-        text.text("\n").link("CASTING_TIME").text(": ");
-        if (!spell.getTimeSpan().equals("DISPELLED")) {
-            text.text(spell.getTime() + " ");
-        }
-        text.link(spell.getTimeSpan());
+        text.text("\n").link("CASTING_TIME").text(": ").text(spell.getTime() + " ").link(spell.getTimeSpan());
 
         // Plain text: the RANGE entry describes the weapon property, not a spell's range
         int range = spell.getRange();
@@ -62,6 +59,8 @@ public final class GameTooltips {
             text.text("\n" + translate("RANGE") + ": ").link("TOUCH");
         } else if (range == -1) {
             text.text("\n" + translate("RANGE") + ": ").link("SELF");
+        } else {
+            text.text("\n" + translate("RANGE") + ": ").link("SPECIAL");
         }
 
         text.text("\n").link("COMPONENTS").text(": ");
@@ -82,7 +81,7 @@ public final class GameTooltips {
         }
 
         text.text("\n").link("DURATION").text(": ");
-        if (!spell.getDurationSpan().equals("INSTANTANEOUS")) {
+        if (!List.of("INSTANTANEOUS", "DISPELLED", "SPECIAL").contains(spell.getDurationSpan())) {
             text.text(spell.getDuration() + " ");
         }
         text.link(spell.getDurationSpan());

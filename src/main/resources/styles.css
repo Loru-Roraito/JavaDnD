@@ -689,3 +689,8 @@
     background-color: transparent;
     -fx-background-color: transparent;
 }
+/* Explanations under or next to fields (e.g. in the Custom Content tab) */
+.hint-label {
+    -fx-opacity: 0.75;
+    -fx-font-style: italic;
+}

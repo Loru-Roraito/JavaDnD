@@ -110,9 +110,9 @@
   ],
 
   "armor_tags": [
-    "LIGHT_ARMOR",
-    "MEDIUM_ARMOR",
-    "HEAVY_ARMOR"
+    "LIGHT_ARMORS",
+    "MEDIUM_ARMORS",
+    "HEAVY_ARMORS"
   ],
 
   "classes": {
@@ -1083,10 +1083,10 @@
     },
 
     "FIGHTING_STYLE_BLESSED_WARRIOR": {
-      "classes": ["PALADIN"]
+      "classes": ["CLASS_PALADIN"]
     },
     "FIGHTING_STYLE_DRUIDIC_WARRIOR": {
-      "classes": ["RANGER"]
+      "classes": ["CLASS_RANGER"]
     }
 },
 

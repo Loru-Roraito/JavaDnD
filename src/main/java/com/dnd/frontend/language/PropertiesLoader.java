@@ -11,10 +11,10 @@ import java.util.Properties;
 import com.dnd.backend.CustomContentFiles;
 
 /** Loads "baseName_language.properties" from the resources, optionally merged with the user's custom version. */
-final class PropertiesLoader {
+public final class PropertiesLoader {
     private PropertiesLoader() {}
 
-    static Properties load(String baseName, String language, boolean mergeCustom) {
+    public static Properties load(String baseName, String language, boolean mergeCustom) {
         String fileName = baseName + "_" + language + ".properties";
         Properties properties = new Properties();
 
