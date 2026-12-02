@@ -11,10 +11,11 @@ import com.dnd.frontend.Dialogs;
 import com.dnd.frontend.Layouts;
 import com.dnd.frontend.ViewModel;
 import com.dnd.frontend.language.Constants;
-import com.dnd.frontend.language.DefinitionManager;
 import com.dnd.frontend.language.DescriptionManager;
+import com.dnd.frontend.language.Glossary;
 import com.dnd.frontend.language.TranslationManager;
 import com.dnd.frontend.tabs.CharacterTab;
+import com.dnd.frontend.tooltip.DefinitionTabs;
 
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -43,7 +44,7 @@ public class App extends Application {
         }
         
         TranslationManager.initialize(language); // Change the language (relevant files need to be present in resources)
-        DefinitionManager.initialize(language);
+        Glossary.initialize(language);
         DescriptionManager.initialize(language);
         Constants.initialize(language);
         BorderPane root = new BorderPane();
@@ -93,6 +94,7 @@ public class App extends Application {
     private void initializeTabPane(Stage stage) {
         mainTabPane = new TabPane();
         mainTabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.ALL_TABS); // Enable closable tabs
+        DefinitionTabs.setTabPane(mainTabPane); // definitions (F key, links) open as tabs here
 
         // Add the generator tab
         CharacterTab generatorTab = new CharacterTab("GENERATOR_WINDOW", stage, mainTabPane);

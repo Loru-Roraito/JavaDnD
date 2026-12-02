@@ -13,7 +13,6 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -23,13 +22,13 @@ public class HealthPane extends GridPane {
     TextField hpCustom = new TextField();
     Label hpMedium = new Label();
     Label hpRandom = new Label();
-    public HealthPane(ViewModel character, TabPane mainTabPane, InfoTab infoTab) {
+    public HealthPane(ViewModel character, InfoTab infoTab) {
         this.character = character;
         getStyleClass().add("grid-pane");
 
         HBox healthBox = new HBox(5);
         healthBox.setAlignment(Pos.CENTER_LEFT); // keep labels on the same line as their fields
-        TooltipLabel hpLabel = new TooltipLabel(getTranslation("HIT_POINTS") + ": ", getTranslation("HIT_POINTS"), mainTabPane);
+        TooltipLabel hpLabel = new TooltipLabel(getTranslation("HIT_POINTS") + ": ", "HIT_POINTS");
         healthBox.getChildren().add(hpLabel);
         add(healthBox, 0, 0, 4, 1);
 
@@ -60,7 +59,7 @@ public class HealthPane extends GridPane {
         healthBox.getChildren().add(hpMedium);
         healthBox.getChildren().add(hpRandom);
 
-        Label temporaryLabel = new TooltipLabel(getTranslation("TEMPORARY_HP") + ": ", getTranslation("TEMPORARY_HP"), mainTabPane);
+        Label temporaryLabel = new TooltipLabel(getTranslation("TEMPORARY_HP") + ": ", "TEMPORARY_HP");
         TextField temporaryHP = new TextField();
         temporaryHP.setTextFormatter(NumericFields.digits());
         temporaryHP.textProperty().addListener((_, _, newVal) -> {
@@ -128,7 +127,7 @@ public class HealthPane extends GridPane {
         }
         add(hitDieBox, 0, 2, 4, 1); // Span across 4 columns
         
-        TooltipLabel initiativeLabel = new TooltipLabel(getTranslation("INITIATIVE_BONUS") + ":", getTranslation("INITIATIVE_BONUS"), mainTabPane);
+        TooltipLabel initiativeLabel = new TooltipLabel(getTranslation("INITIATIVE_BONUS") + ":", "INITIATIVE_BONUS");
 
         Button initiativeButton = new Button(String.valueOf(character.getInitiativeBonus().get()));
         character.getInitiativeBonus().addListener(_ -> {
@@ -144,7 +143,7 @@ public class HealthPane extends GridPane {
         initiativeBox.setAlignment(Pos.CENTER_LEFT);
         add(initiativeBox, 0, 3, 4, 1);
 
-        TooltipLabel passivePerception = new TooltipLabel("", getTranslation("PASSIVE_PERCEPTION"), mainTabPane);
+        TooltipLabel passivePerception = new TooltipLabel("", "PASSIVE_PERCEPTION");
         Runnable updatePassivePerception = () -> {
             passivePerception.textProperty().set(
                 getTranslation("PASSIVE_PERCEPTION") + ": " + character.getPassivePerception().get()
@@ -154,7 +153,7 @@ public class HealthPane extends GridPane {
         character.getPassivePerception().addListener(_ -> updatePassivePerception.run());
         add(passivePerception, 0, 4); // Add the label to the GridPane
 
-        TooltipLabel armorClass = new TooltipLabel("", getTranslation("ARMOR_CLASS"), mainTabPane);
+        TooltipLabel armorClass = new TooltipLabel("", "ARMOR_CLASS");
         Runnable updateArmorClass = () -> {
             armorClass.textProperty().set(
                 getTranslation("ARMOR_CLASS") + ": " + character.getArmorClass().get()
@@ -166,7 +165,7 @@ public class HealthPane extends GridPane {
         add(armorClass, 0, 5); // Add the label to the GridPane
         GridPane.setColumnSpan(armorClass, 4);
 
-        TooltipLabel proficiencyBonus = new TooltipLabel("", getTranslation("PROFICIENCY_BONUS"), mainTabPane);
+        TooltipLabel proficiencyBonus = new TooltipLabel("", "PROFICIENCY_BONUS");
         Runnable updateProficiencyBonus = () -> {
             proficiencyBonus.textProperty().set(
                 getTranslation("PROFICIENCY_BONUS") + ": " + character.getProficiencyBonus().get()
@@ -178,7 +177,7 @@ public class HealthPane extends GridPane {
         add(proficiencyBonus, 0, 6);
         GridPane.setColumnSpan(proficiencyBonus, 4);
 
-        TooltipLabel heroicInspirationLabel = new TooltipLabel(getTranslation("HEROIC_INSPIRATION") + ": ", getTranslation("HEROIC_INSPIRATION"), mainTabPane);
+        TooltipLabel heroicInspirationLabel = new TooltipLabel(getTranslation("HEROIC_INSPIRATION") + ": ", "HEROIC_INSPIRATION");
         CheckBox heroicInspirationCheckBox = new CheckBox();
         heroicInspirationCheckBox.selectedProperty().bindBidirectional(character.getHeroicInspiration());
         HBox heroicInspirationBox = new HBox(5, heroicInspirationLabel, heroicInspirationCheckBox);

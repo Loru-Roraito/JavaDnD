@@ -7,3 +7,5 @@ target/
 .vscode/
 
 custom/
+# Output of com.dnd.tools.GlossaryReport
+glossary-report-*.txt

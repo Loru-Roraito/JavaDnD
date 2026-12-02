@@ -11,5 +11,5 @@ In any case, almost nothing has been blindly copied, I have reviewed everything,
 
 Some elements, such as spells, are automatically parsed using python, so they may contain errors.
 
-If you want to include custom elements, you can do so by creating files inside the `.javadnd/custom` folder in your home directory (for example `C:\Users\<you>\.javadnd\custom` or `~/.javadnd/custom`) with the same structure as "groups, miscs, translations or definitions" (more will be added). Custom items and backgrounds created from the app are saved there as well.
+If you want to include custom elements, you can do so by creating files inside the `.javadnd/custom` folder in your home directory (for example `C:\Users\<you>\.javadnd\custom` or `~/.javadnd/custom`) with the same structure as "groups, miscs, translations or glossary" (more will be added). Custom items and backgrounds created from the app are saved there as well.
 Note that in case of duplicate values, the ones in custom will take priority. Also, avoid duplicate translated names (such as SHIELD=Shield and SPELL_SHIELD=Shield) as that leads to errors.

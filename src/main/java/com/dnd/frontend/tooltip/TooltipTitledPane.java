@@ -1,21 +1,25 @@
 package com.dnd.frontend.tooltip;
 
-import com.dnd.frontend.language.DefinitionManager;
+import com.dnd.frontend.language.TranslationManager;
 
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.TitledPane;
 
+/** A TitledPane whose title has the tooltip of a glossary entry. */
 public class TooltipTitledPane extends TitledPane {
 
-    private final Label titleLabel; // Label for the title
+    /** Title is the translation of the ID, with its tooltip. */
+    public TooltipTitledPane(String id, Node content) {
+        this(TranslationManager.getTranslation(id), id, content);
+    }
 
-    // Constructor that accepts the title text and tooltip key
-    public TooltipTitledPane(String title, Node content) {
+    /** Title is the given text, with the tooltip of the ID. */
+    public TooltipTitledPane(String title, String id, Node content) {
         super(null, content);
-        this.titleLabel = new Label(title); // Create a label for the title
-        assignTooltip(title); // Assign the tooltip to the title
-        this.setGraphic(titleLabel); // Set the label as the title of the TitledPane
+        Label titleLabel = new Label(title);
+        Tooltips.install(titleLabel, id);
+        setGraphic(titleLabel);
         stretchWhenExpanded(this);
     }
 
@@ -28,10 +32,5 @@ public class TooltipTitledPane extends TitledPane {
         Runnable update = () -> pane.setMaxHeight(pane.isExpanded() ? Double.MAX_VALUE : USE_PREF_SIZE);
         pane.expandedProperty().addListener((_, _, _) -> update.run());
         update.run();
-    }
-
-    // Assign a tooltip to the title label
-    private void assignTooltip(String tooltipKey) {
-        DefinitionManager.assignTooltip(titleLabel, tooltipKey);
     }
 }

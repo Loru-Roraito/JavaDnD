@@ -15,42 +15,41 @@ import com.dnd.utils.items.Item;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.TabPane;
 import javafx.scene.layout.GridPane;
 
 public class CombatPane extends GridPane {
     private final ViewModel character;
     private final InfoTab infoTab;
     private final CheckBox critical;
-    public CombatPane(TabPane mainTabPane, ViewModel character, InfoTab infoTab) {
+    public CombatPane(ViewModel character, InfoTab infoTab) {
         this.character = character;
         this.infoTab = infoTab;
         getStyleClass().add("grid-pane");
         
-        TooltipButton attack = new TooltipButton(getTranslation("ATTACK_ROLL"), mainTabPane);
+        TooltipButton attack = new TooltipButton("ATTACK_ROLL");
         add(attack, 0, 1);
-        TooltipButton damage = new TooltipButton(getTranslation("DAMAGE"), mainTabPane);
+        TooltipButton damage = new TooltipButton("DAMAGE");
         add(damage, 1, 1);
-        TooltipButton bonusAttack = new TooltipButton(getTranslation("BONUS_ATTACK"), mainTabPane);
+        TooltipButton bonusAttack = new TooltipButton("BONUS_ATTACK");
         add(bonusAttack, 0, 2);
         critical = new CheckBox(getTranslation("CRITICAL_HIT"));
         add(critical, 0, 0, 2, 1); // spans both button columns, so it doesn't widen the first one
-        TooltipButton bonusDamage = new TooltipButton(getTranslation("DAMAGE"), mainTabPane);
+        TooltipButton bonusDamage = new TooltipButton("DAMAGE");
         add(bonusDamage, 1, 2);
-        TooltipButton versatileDamage = new TooltipButton(getTranslation("DAMAGE"), mainTabPane);
+        TooltipButton versatileDamage = new TooltipButton("DAMAGE");
         add(versatileDamage, 1, 2);
-        TooltipLabel finesseLabel = new TooltipLabel(getTranslation("FINESSE_ABILITY"), mainTabPane);
+        TooltipLabel finesseLabel = new TooltipLabel("FINESSE_ABILITY");
         ObservableList<String> finesses = FXCollections.observableArrayList(
             "BEST_ONE",
             "STRENGTH",
             "DEXTERITY"
         );
-        TooltipComboBox finesse = new TooltipComboBox(finesses, mainTabPane);
+        TooltipComboBox finesse = new TooltipComboBox(finesses);
         finesse.valueProperty().bindBidirectional(character.getFinesseAbility());
         add(finesseLabel, 0, 3, 2, 1);
         add(finesse, 0, 4, 2, 1);
 
-        TooltipLabel mainMastery = new TooltipLabel("", mainTabPane);
+        TooltipLabel mainMastery = new TooltipLabel("", "");
         add(mainMastery, 2, 1);
         Runnable updateMainMastery = () -> {
             Item mainHand = character.getMainHand().get();
@@ -59,7 +58,7 @@ public class CombatPane extends GridPane {
             for (int i = 0; i < character.getMaxWeaponMasteries(); i++) {
                 weaponMasteries.add(character.getWeaponMastery(i).get());
             }
-            mainMastery.setText(getTranslation(weaponMastery));
+            mainMastery.setTextId(weaponMastery);
             if (weaponMasteries.contains(mainHand.getName())) {
                 mainMastery.setStyle("-fx-text-fill: green;");
             } else {
@@ -72,7 +71,7 @@ public class CombatPane extends GridPane {
             character.getWeaponMastery(i).addListener(_ -> updateMainMastery.run());
         }
 
-        TooltipLabel offMastery = new TooltipLabel("", mainTabPane);
+        TooltipLabel offMastery = new TooltipLabel("", "");
         add(offMastery, 2, 2);
         Runnable updateOffMastery = () -> {
             Item offHand = character.getOffHand().get();
@@ -84,7 +83,7 @@ public class CombatPane extends GridPane {
             if (Arrays.asList(offHand.getProperties()).contains("TWO_HANDED")) {
                 weaponMastery = "";
             }
-            offMastery.setText(getTranslation(weaponMastery));
+            offMastery.setTextId(weaponMastery);
             if (weaponMasteries.contains(offHand.getName())) {
                 offMastery.setStyle("-fx-text-fill: green;");
             } else {
@@ -110,12 +109,12 @@ public class CombatPane extends GridPane {
             Item offHand = character.getOffHand().get();
             if (Arrays.asList(offHand.getProperties()).contains("VERSATILE")) {
                 bonusAttack.setVisible(true);
-                bonusAttack.setText(getTranslation("TWO_HANDED_ATTACK"));
+                bonusAttack.setTextId("TWO_HANDED_ATTACK");
                 bonusDamage.setVisible(false);
                 versatileDamage.setVisible(true);
             } else if (!offHand.getNominative().equals("NONE") && !Arrays.asList(offHand.getProperties()).contains("TWO_HANDED")) {
                 bonusAttack.setVisible(true);
-                bonusAttack.setText(getTranslation("BONUS_ATTACK"));
+                bonusAttack.setTextId("BONUS_ATTACK");
                 bonusDamage.setVisible(true);
                 versatileDamage.setVisible(false);
             } else {

@@ -6,9 +6,10 @@ import java.util.List;
 import com.dnd.backend.GroupManager;
 import com.dnd.frontend.Layouts;
 import com.dnd.frontend.ViewModel;
-import com.dnd.frontend.language.DefinitionManager;
 import com.dnd.frontend.language.DescriptionManager;
+import com.dnd.frontend.language.Glossary;
 import com.dnd.frontend.language.TranslationManager;
+import com.dnd.frontend.tooltip.RichTextRenderer;
 import com.dnd.frontend.tooltip.TooltipComboBox;
 import com.dnd.frontend.tooltip.TooltipLabel;
 import com.dnd.frontend.tooltip.TooltipTitledPane;
@@ -24,7 +25,6 @@ import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TitledPane;
 import javafx.scene.layout.GridPane;
@@ -35,38 +35,36 @@ import javafx.scene.text.TextFlow;
 
 public class ProficienciesPane extends GridPane {
 
-    private final TabPane mainTabPane;
     private final String[] choiceArrays;
     private final List<TooltipComboBox> choiceComboBoxes;
     private final ViewModel character;
     private final VBox proficienciesBox = new VBox(5);
 
-    public ProficienciesPane(ViewModel character, TabPane mainTabPane) {
+    public ProficienciesPane(ViewModel character) {
         getStyleClass().add("grid-pane");
 
         Layouts.percentColumns(this, 100); // everything takes the full width of the panel
 
         this.character = character;
         this.choiceComboBoxes = new java.util.ArrayList<>();
-        this.mainTabPane = mainTabPane;
 
         choiceArrays = getStrings("sets");
 
-        TooltipLabel languages = new TooltipLabel(getTranslation("LANGUAGES") + ":", getTranslation("LANGUAGES"), mainTabPane);
+        TooltipLabel languages = new TooltipLabel(getTranslation("LANGUAGES") + ":", "LANGUAGES");
         add(languages, 0, 0);
         languages.getStyleClass().add("bold-label");
 
         // TODO: spaces
-        TooltipLabel common = new TooltipLabel("   " + getTranslation("COMMON_LANGUAGE"), getTranslation("COMMON_LANGUAGE"), mainTabPane);
+        TooltipLabel common = new TooltipLabel("   " + getTranslation("COMMON_LANGUAGE"), "COMMON_LANGUAGE");
         add(common, 0, 1);
 
-        TooltipComboBox languageOne = new TooltipComboBox(character.getSelectableLanguages(), mainTabPane);
+        TooltipComboBox languageOne = new TooltipComboBox(character.getSelectableLanguages());
         add(languageOne, 0, 2);
         add(languageOne.getLabel(), 0, 2);
         languageOne.valueProperty().bindBidirectional(character.getLanguageOne());
         languageOne.disableProperty().bind(character.isEditing().not());
 
-        TooltipComboBox languageTwo = new TooltipComboBox(character.getSelectableLanguages(), mainTabPane);
+        TooltipComboBox languageTwo = new TooltipComboBox(character.getSelectableLanguages());
         add(languageTwo, 0, 3);
         add(languageTwo.getLabel(), 0, 3);
         languageTwo.valueProperty().bindBidirectional(character.getLanguageTwo());
@@ -120,14 +118,14 @@ public class ProficienciesPane extends GridPane {
         proficienciesScroll.setFitToWidth(true);
         proficienciesScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
 
-        TooltipTitledPane proficienciesPane = new TooltipTitledPane(getTranslation("PROFICIENCIES"), proficienciesScroll);
+        TooltipTitledPane proficienciesPane = new TooltipTitledPane("PROFICIENCIES", proficienciesScroll);
         add(proficienciesPane, 0, 4);
 
         proficienciesGridPane.add(proficienciesBox, 0, 1);
 
         GridPane masteryGrid = new GridPane();
         add (masteryGrid, 0, 5);
-        TooltipLabel masteryLabel = new TooltipLabel(getTranslation("WEAPON_MASTERY") + ":", getTranslation("WEAPON_MASTERY"), mainTabPane);
+        TooltipLabel masteryLabel = new TooltipLabel(getTranslation("WEAPON_MASTERY") + ":", "WEAPON_MASTERY");
         masteryLabel.getStyleClass().add("bold-label");
         masteryGrid.add(masteryLabel, 0, 0);
         Runnable showMasteries = () -> {
@@ -153,7 +151,7 @@ public class ProficienciesPane extends GridPane {
 
         for (int i = 0; i < character.getMaxWeaponMasteries(); i++) {
             int index = i;
-            TooltipComboBox masteryComboBox = new TooltipComboBox(character.getSelectableWeaponMasteries(), mainTabPane);
+            TooltipComboBox masteryComboBox = new TooltipComboBox(character.getSelectableWeaponMasteries());
             masteryComboBox.valueProperty().bindBidirectional(character.getWeaponMastery(i));
 
             Runnable enableMastery = () -> {
@@ -241,7 +239,7 @@ public class ProficienciesPane extends GridPane {
                 String[] items = getTranslations(getStrings("sets", proficiency));
                 ObservableList<String> groupItems = FXCollections.observableArrayList(items);
                 groupItems.add(0, getTranslation("RANDOM"));
-                TooltipComboBox comboBox = new TooltipComboBox(groupItems, mainTabPane, character.getTotalToolProficiencies());
+                TooltipComboBox comboBox = new TooltipComboBox(groupItems, character.getTotalToolProficiencies());
                 choiceComboBoxes.add(comboBox);
 
                 comboBox.disableProperty().bind(character.isEditing().not());
@@ -319,7 +317,7 @@ public class ProficienciesPane extends GridPane {
             }
 
             textFlow.getChildren().add(new Text("\n "));
-            DefinitionManager.fillTextFlow(textFlow, text, mainTabPane, "");
+            RichTextRenderer.appendTo(textFlow, Glossary.parse(text));
         }
     }
 

@@ -27,7 +27,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
-import javafx.scene.control.TabPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -39,7 +38,6 @@ import javafx.stage.Stage;
 
 public class MagicTab extends Tab {
     private final ViewModel character;
-    private final TabPane mainTabPane; // Reference to the main TabPane
     private final Map<String, Integer> spellcasting = new HashMap<>();
     private boolean hasChangedSpell = false;
     private boolean changingOptionalSpell = false;
@@ -52,9 +50,8 @@ public class MagicTab extends Tab {
     private Spell changingCantrip;
     private Spell originalCantrip = null;
 
-    public MagicTab(ViewModel character, TabPane mainTabPane, InfoTab infoTab) {
+    public MagicTab(ViewModel character, InfoTab infoTab) {
         this.character = character;
-        this.mainTabPane = mainTabPane;
         setText(getTranslation("MAGIC"));
 
         addableSpells = new int[12];
@@ -89,7 +86,7 @@ public class MagicTab extends Tab {
         gridPane.add(prepareSpellsButton, 0, 0);
 
         ObservableList<String> abilities = FXCollections.observableArrayList();
-        TooltipComboBox ability = new TooltipComboBox(abilities, mainTabPane);
+        TooltipComboBox ability = new TooltipComboBox(abilities);
         gridPane.add(ability, 1, 0, 1, 1);
         gridPane.add(ability.getLabel(), 1, 0, 1, 1);
         ability.disableProperty().bind(Bindings.size(abilities).lessThan(2));
@@ -123,10 +120,10 @@ public class MagicTab extends Tab {
         }
         updateSpellcasting.run();
 
-        TooltipLabel attackLabel = new TooltipLabel(getTranslation("ATTACK_MODIFIER"), mainTabPane);
+        TooltipLabel attackLabel = new TooltipLabel("ATTACK_MODIFIER");
         gridPane.add(attackLabel, 1, 1, 2, 1);
 
-        TooltipLabel saveDCLabel = new TooltipLabel(getTranslation("DC"), mainTabPane);
+        TooltipLabel saveDCLabel = new TooltipLabel("DC");
         gridPane.add(saveDCLabel, 0, 1);
 
         Runnable updateValues = () -> {
@@ -149,14 +146,14 @@ public class MagicTab extends Tab {
         updateValues.run();
 
         VBox cantripsBox = new VBox(5);
-        TooltipTitledPane cantripsPane = new TooltipTitledPane(getTranslation("CANTRIPS"), scrolling(cantripsBox));
+        TooltipTitledPane cantripsPane = new TooltipTitledPane("CANTRIPS", scrolling(cantripsBox));
         gridPane.add(cantripsPane, 0, 2, 1, 3); // cantrips take the whole first column, next to the 3x3 spell levels
         Layouts.fillCell(cantripsPane);
 
         VBox[] levelBoxes = new VBox[9];
         for (int i = 0; i < 9; i++) {
             int index = i;
-            TooltipLabel titleLabel = new TooltipLabel(getTranslation("LEVEL") + " " + (index + 1), mainTabPane);
+            TooltipLabel titleLabel = new TooltipLabel(getTranslation("LEVEL") + " " + (index + 1), "LEVEL");
             HBox customHeader = new HBox(5);
             customHeader.getChildren().add(titleLabel);
             // Spacer to push checkboxes to the right
@@ -201,7 +198,7 @@ public class MagicTab extends Tab {
 
             VBox levelBox = new VBox(5);
             levelBoxes[index] = levelBox;
-            TooltipTitledPane levelPane = new TooltipTitledPane("", scrolling(levelBox));
+            TooltipTitledPane levelPane = new TooltipTitledPane("", "", scrolling(levelBox));
             Layouts.fillCell(levelPane);
             customHeader.setAlignment(Pos.CENTER_LEFT);
             // keep the slot checkboxes at the right edge of the title bar
@@ -215,7 +212,7 @@ public class MagicTab extends Tab {
             for (int i = 0; i < character.getSelectableCantrips().size(); i++) {
                 CustomObservableList<Spell> cantrips = character.getCantrips(i);
                 for (Spell cantrip : cantrips.getList()) {
-                    TooltipLabel cantripLabel = new TooltipLabel(cantrip, mainTabPane);
+                    TooltipLabel cantripLabel = new TooltipLabel(cantrip);
                     cantripsBox.getChildren().add(cantripLabel);
                 }
             }
@@ -236,7 +233,7 @@ public class MagicTab extends Tab {
                     int spellLevel = getSpellInt(spell.getName(), "level");
                     VBox levelBox = levelBoxes[spellLevel - 1];
 
-                    TooltipLabel spellLabel = new TooltipLabel(spell, mainTabPane);
+                    TooltipLabel spellLabel = new TooltipLabel(spell);
                     levelBox.getChildren().add(spellLabel);
                 }
             }
@@ -298,14 +295,14 @@ public class MagicTab extends Tab {
         spellStage.setScene(spellScene);
 
         VBox cantripsGrid = new VBox(5);
-        TooltipTitledPane cantripsPane = new TooltipTitledPane(getTranslation("CANTRIPS"), cantripsGrid);
+        TooltipTitledPane cantripsPane = new TooltipTitledPane("CANTRIPS", cantripsGrid);
         spellLayout.getChildren().add(cantripsPane);
 
         VBox[] levelGrids = new VBox[9];
         for (int i = 0; i < 9; i++) {
             VBox levelGrid = new VBox(5);
             levelGrids[i] = levelGrid;
-            TooltipTitledPane levelPane = new TooltipTitledPane(getTranslation("LEVEL") + " " + (i + 1), levelGrid);
+            TooltipTitledPane levelPane = new TooltipTitledPane(getTranslation("LEVEL") + " " + (i + 1), "LEVEL", levelGrid);
             spellLayout.getChildren().add(levelPane);
         }
 
@@ -322,7 +319,7 @@ public class MagicTab extends Tab {
             for (int i = 0; i < selectableCantrips.size(); i++) {
                 Spell cantrip = selectableCantrips.getList().get(i);
                 CheckBox cantripCheckBox = new CheckBox();
-                TooltipLabel cantripLabel = new TooltipLabel(cantrip, mainTabPane);
+                TooltipLabel cantripLabel = new TooltipLabel(cantrip);
                 for (int j = 0; j < availablesCantrips.size(); j++) {
                     if (j != index) {
                         for (Spell availableCantrip : availablesCantrips.getList().get(j).getList()) {
@@ -417,7 +414,7 @@ public class MagicTab extends Tab {
                 VBox levelGrid = levelGrids[spellLevel - 1];
 
                 CheckBox spellCheckBox = new CheckBox();
-                TooltipLabel spellLabel = new TooltipLabel(spell, mainTabPane);
+                TooltipLabel spellLabel = new TooltipLabel(spell);
                 for (int j = 0; j < availablesSpells.size(); j++) {
                     if (j != index) {
                         for (Spell availableSpell : availablesSpells.getList().get(j).getList()) {

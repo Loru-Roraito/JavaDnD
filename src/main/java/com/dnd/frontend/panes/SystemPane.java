@@ -23,7 +23,7 @@ public class SystemPane extends GridPane {
     public SystemPane(TabPane mainTabPane, AbilitiesPane abilitiesPane, HealthPane healthPane, TabPane classTabs, ViewModel character, Stage stage, InfoTab infoTab) {
         getStyleClass().add("grid-pane");
         this.character = character;
-        TooltipLabel generationLabel = new TooltipLabel(getTranslation("GENERATION_METHOD"), mainTabPane);
+        TooltipLabel generationLabel = new TooltipLabel("GENERATION_METHOD");
         add(generationLabel, 0, 0); // Add the label to the GridPane (Column 0, Row 0)  
         generationLabel.visibleProperty().bind(character.isEditing());
         generationLabel.managedProperty().bind(character.isEditing());
@@ -31,7 +31,7 @@ public class SystemPane extends GridPane {
         ObservableList<String> generations = FXCollections.observableArrayList();
         generations.addAll(getStrings("generation_methods"));
 
-        TooltipComboBox generationComboBox = new TooltipComboBox(generations, mainTabPane);
+        TooltipComboBox generationComboBox = new TooltipComboBox(generations);
         add(generationComboBox, 0, 1); // Add the ComboBox to the GridPane (Column 0, Row 1);
         generationComboBox.visibleProperty().bind(character.isEditing());
         generationComboBox.managedProperty().bind(character.isEditing());
@@ -45,7 +45,7 @@ public class SystemPane extends GridPane {
             }
         });
 
-        TooltipLabel healthLabel = new TooltipLabel(getTranslation("HEALTH_METHOD"), mainTabPane);
+        TooltipLabel healthLabel = new TooltipLabel("HEALTH_METHOD");
         add(healthLabel, 1, 0); // Add the label to the GridPane
         healthLabel.visibleProperty().bind(character.isEditing());
         healthLabel.managedProperty().bind(character.isEditing());
@@ -55,7 +55,7 @@ public class SystemPane extends GridPane {
             healths.add(getTranslation(healthKey));
         }
 
-        TooltipComboBox healthComboBox = new TooltipComboBox(healths, mainTabPane);
+        TooltipComboBox healthComboBox = new TooltipComboBox(healths);
         add(healthComboBox, 1, 1); // Add the ComboBox to the GridPane
         healthComboBox.visibleProperty().bind(character.isEditing());
         healthComboBox.managedProperty().bind(character.isEditing());
@@ -69,13 +69,13 @@ public class SystemPane extends GridPane {
             }
         });
 
-        TooltipLabel advantageLabel = new TooltipLabel(getTranslation("FORCED_ADVANTAGE"), mainTabPane);
+        TooltipLabel advantageLabel = new TooltipLabel("FORCED_ADVANTAGE");
         add(advantageLabel, 2, 0);
        
         ObservableList<String> advantages = FXCollections.observableArrayList(); 
         advantages.addAll(getTranslation("DISABLED"), getTranslation("NONE"), getTranslation("ADVANTAGE"), getTranslation("DISADVANTAGE"));
 
-        TooltipComboBox advantageComboBox = new TooltipComboBox(advantages, mainTabPane);
+        TooltipComboBox advantageComboBox = new TooltipComboBox(advantages);
         add(advantageComboBox, 2, 1); // Add the ComboBox to the GridPane
         advantageComboBox.setValue(getTranslation("DISABLED"));
 
@@ -85,7 +85,7 @@ public class SystemPane extends GridPane {
             }
         });
 
-        TooltipButton confirm = new TooltipButton(getTranslation("CONFIRM"), mainTabPane);
+        TooltipButton confirm = new TooltipButton("CONFIRM");
         add(confirm, 3, 1);
         confirm.setOnAction(_ -> {
             ViewModel newCharacter = character.duplicate();
@@ -103,7 +103,7 @@ public class SystemPane extends GridPane {
         confirm.visibleProperty().bind(character.isGenerator());
         confirm.managedProperty().bind(character.isGenerator());
 
-        TooltipButton edit = new TooltipButton(getTranslation("EDIT"), mainTabPane);
+        TooltipButton edit = new TooltipButton("EDIT");
         add(edit, 3, 1);
         edit.setOnAction(_ -> {
             character.isEditing().set(true);
@@ -111,7 +111,7 @@ public class SystemPane extends GridPane {
         edit.visibleProperty().bind(character.isGenerator().not().and(character.isEditing().not()));
         edit.managedProperty().bind(character.isGenerator().not().and(character.isEditing().not()));
 
-        TooltipButton finish = new TooltipButton(getTranslation("FINISH"), mainTabPane);
+        TooltipButton finish = new TooltipButton("FINISH");
         add(finish, 3, 1);
         finish.setOnAction(_ -> {
             character.fill(false);
@@ -120,7 +120,7 @@ public class SystemPane extends GridPane {
         finish.visibleProperty().bind(character.isGenerator().not().and(character.isEditing()));
         finish.managedProperty().bind(character.isGenerator().not().and(character.isEditing()));
 
-        TooltipButton save = new TooltipButton(getTranslation("SAVE"), mainTabPane);
+        TooltipButton save = new TooltipButton("SAVE");
         add(save, 4, 1);
         save.setOnAction(_ -> {
             character.save(false);
@@ -128,7 +128,7 @@ public class SystemPane extends GridPane {
         save.visibleProperty().bind(character.isGenerator().not().and(character.isEditing().not()));
         save.managedProperty().bind(character.isGenerator().not().and(character.isEditing().not()));
 
-        TooltipButton saveAs = new TooltipButton(getTranslation("SAVE_AS"), mainTabPane);
+        TooltipButton saveAs = new TooltipButton("SAVE_AS");
         add(saveAs, 5, 1);
         saveAs.setOnAction(_ -> {
             character.save(true);
@@ -136,7 +136,7 @@ public class SystemPane extends GridPane {
         saveAs.visibleProperty().bind(character.isGenerator().not().and(character.isEditing().not()));
         saveAs.managedProperty().bind(character.isGenerator().not().and(character.isEditing().not()));
 
-        TooltipButton load = new TooltipButton(getTranslation("LOAD"), mainTabPane);
+        TooltipButton load = new TooltipButton("LOAD");
         add(load, 4, 1);
         load.setOnAction(_ -> {
             ViewModel newCharacter = character.load();
@@ -155,19 +155,19 @@ public class SystemPane extends GridPane {
         load.visibleProperty().bind(character.isGenerator());
         load.managedProperty().bind(character.isGenerator());
 
-        TooltipButton shortRest = new TooltipButton(getTranslation("SHORT_REST"), mainTabPane);
+        TooltipButton shortRest = new TooltipButton("SHORT_REST");
         shortRest.visibleProperty().bind(character.isEditing().not().and(character.isLongResting().not()).and(character.isLevelingUp().not()));
         shortRest.setOnAction(_ -> {
             if (!character.isShortResting().get()) {
                 character.isShortResting().set(true);
-                shortRest.setText(getTranslation("FINISH"));
+                shortRest.setTextId("FINISH");
             } else {
                 character.isShortResting().set(false);
-                shortRest.setText(getTranslation("SHORT_REST"));
+                shortRest.setTextId("SHORT_REST");
             }
         });
 
-        TooltipButton longRest = new TooltipButton(getTranslation("LONG_REST"), mainTabPane);
+        TooltipButton longRest = new TooltipButton("LONG_REST");
         longRest.visibleProperty().bind(character.isEditing().not().and(character.isShortResting().not()).and(character.isLevelingUp().not()));
         longRest.setOnAction(_ -> {
             if (!character.isLongResting().get()) {
@@ -182,32 +182,32 @@ public class SystemPane extends GridPane {
                         character.getExhaustion().set(character.getExhaustion().get() - 1);
                     }
 
-                    longRest.setText(getTranslation("FINISH"));
+                    longRest.setTextId("FINISH");
                 }
             } else {
                 character.isLongResting().set(false);
                 character.getUnconscious().set(false);
-                longRest.setText(getTranslation("LONG_REST"));
+                longRest.setTextId("LONG_REST");
             }
         });
 
-        TooltipButton levelUp = new TooltipButton(getTranslation("LEVEL_UP"), mainTabPane);
-        TooltipButton addClass = new TooltipButton(getTranslation("ADD_CLASS"), mainTabPane);
+        TooltipButton levelUp = new TooltipButton("LEVEL_UP");
+        TooltipButton addClass = new TooltipButton("ADD_CLASS");
         
         levelUp.setOnAction(_ -> {
             if (!character.isLevelingUp().get()) {
                 int classIndex = classTabs.getSelectionModel().getSelectedIndex();
                 character.areLevelingUp().set(classIndex);
                 character.getLevel(classIndex).set(character.getLevel(classIndex).get() + 1);
-                levelUp.setText(getTranslation("FINISH"));
-                addClass.setText(getTranslation("FINISH"));
+                levelUp.setTextId("FINISH");
+                addClass.setTextId("FINISH");
                 character.isLevelingUp().set(true);
             } else {
                 character.fill(false);
                 character.areLevelingUp().set(-1);
                 character.isLevelingUp().set(false);
-                levelUp.setText(getTranslation("LEVEL_UP"));
-                addClass.setText(getTranslation("ADD_CLASS"));
+                levelUp.setTextId("LEVEL_UP");
+                addClass.setTextId("ADD_CLASS");
             }
         });
 
@@ -226,15 +226,15 @@ public class SystemPane extends GridPane {
                 character.areLevelingUp().set(classIndex);
                 character.getLevel(classIndex).set(character.getLevel(classIndex).get() + 1);
                 infoTab.newClass();
-                levelUp.setText(getTranslation("FINISH"));
-                addClass.setText(getTranslation("FINISH"));
+                levelUp.setTextId("FINISH");
+                addClass.setTextId("FINISH");
                 character.isLevelingUp().set(true);
             } else {
                 character.fill(false);
                 character.areLevelingUp().set(-1);
                 character.isLevelingUp().set(false);
-                levelUp.setText(getTranslation("LEVEL_UP"));
-                addClass.setText(getTranslation("ADD_CLASS"));
+                levelUp.setTextId("LEVEL_UP");
+                addClass.setTextId("ADD_CLASS");
             }
         });
 

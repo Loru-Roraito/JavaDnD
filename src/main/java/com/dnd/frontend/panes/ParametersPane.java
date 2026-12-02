@@ -11,18 +11,17 @@ import javafx.beans.binding.Bindings;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 
 public class ParametersPane extends GridPane {
-    public ParametersPane(ViewModel character, TabPane mainTabPane) {
+    public ParametersPane(ViewModel character) {
         getStyleClass().add("grid-pane");
 
         // Create a label as the title for the ComboBox
-        TooltipLabel nameLabel = new TooltipLabel(getTranslation("NAME"), mainTabPane);
+        TooltipLabel nameLabel = new TooltipLabel("NAME");
         add(nameLabel, 0, 0); // Add the label to the GridPane
         nameLabel.getStyleClass().add("bold-label"); // Add CSS class
 
@@ -39,7 +38,7 @@ public class ParametersPane extends GridPane {
         name.disableProperty().bind(character.isEditing().not());
 
         // Create a label as the title for the ComboBox
-        TooltipLabel genderLabel = new TooltipLabel(getTranslation("GENDER"), mainTabPane);
+        TooltipLabel genderLabel = new TooltipLabel("GENDER");
         add(genderLabel, 0, 2); // Add the label to the GridPane
         genderLabel.getStyleClass().add("bold-label"); // Add CSS class
         
@@ -50,7 +49,7 @@ public class ParametersPane extends GridPane {
         }
         genders.add(0, getTranslation("RANDOM"));
 
-        TooltipComboBox genderComboBox = new TooltipComboBox(genders, mainTabPane);
+        TooltipComboBox genderComboBox = new TooltipComboBox(genders);
         add(genderComboBox, 0, 3);
         add(genderComboBox.getLabel(), 0, 3);
         genderComboBox.disableProperty().bind(character.isEditing().not());
@@ -59,7 +58,7 @@ public class ParametersPane extends GridPane {
         genderComboBox.valueProperty().bindBidirectional(character.getGender());
 
         // Create a label as the title for the ComboBox
-        TooltipLabel speciesLabel = new TooltipLabel(getTranslation("SPECIES"), mainTabPane);
+        TooltipLabel speciesLabel = new TooltipLabel("SPECIES");
         add(speciesLabel, 0, 4); // Add the label to the GridPane
         speciesLabel.getStyleClass().add("bold-label"); // Add CSS class
 
@@ -68,7 +67,7 @@ public class ParametersPane extends GridPane {
         species.addAll(getStrings("species"));
         species.add(0, "RANDOM");
 
-        TooltipComboBox speciesComboBox = new TooltipComboBox(species, mainTabPane);
+        TooltipComboBox speciesComboBox = new TooltipComboBox(species);
         add(speciesComboBox, 0, 5);
         add(speciesComboBox.getLabel(), 0, 5);
         speciesComboBox.disableProperty().bind(character.isEditing().not());
@@ -77,13 +76,13 @@ public class ParametersPane extends GridPane {
         speciesComboBox.valueProperty().bindBidirectional(character.getSpecies());
 
         // Create a label as the title for the second ComboBox
-        TooltipLabel lineageLabel = new TooltipLabel(getTranslation("LINEAGE"), mainTabPane);
+        TooltipLabel lineageLabel = new TooltipLabel("LINEAGE");
         add(lineageLabel, 0, 6); // Add the label to the GridPane
         lineageLabel.getStyleClass().add("bold-label"); // Add CSS class
 
         // Create the second ComboBox (lineage selection)
         ObservableList<String> lineages = FXCollections.observableArrayList();
-        TooltipComboBox lineageComboBox = new TooltipComboBox(lineages, mainTabPane);
+        TooltipComboBox lineageComboBox = new TooltipComboBox(lineages);
         add(lineageComboBox, 0, 7);
         add(lineageComboBox.getLabel(), 0, 7);
         lineageComboBox.disableProperty().bind(character.isEditing().not());
@@ -128,7 +127,7 @@ public class ParametersPane extends GridPane {
         getChildren().removeAll(lineageLabel, lineageComboBox); // Initially remove specific elements
 
         // Create a label as the title for the ComboBox
-        TooltipLabel backgroundLabel = new TooltipLabel(getTranslation("BACKGROUND"), mainTabPane);
+        TooltipLabel backgroundLabel = new TooltipLabel("BACKGROUND");
         add(backgroundLabel, 0, 8); // Add the label to the GridPane
         backgroundLabel.getStyleClass().add("bold-label"); // Add CSS class
         
@@ -137,14 +136,14 @@ public class ParametersPane extends GridPane {
         backgrounds.addAll(getStrings("backgrounds"));
         backgrounds.add(0, "RANDOM");
 
-        TooltipComboBox backgroundComboBox = new TooltipComboBox(backgrounds, mainTabPane);
+        TooltipComboBox backgroundComboBox = new TooltipComboBox(backgrounds);
         add(backgroundComboBox, 0, 9);
         add(backgroundComboBox.getLabel(), 0, 9);
         backgroundComboBox.disableProperty().bind(character.isEditing().not());
         backgroundComboBox.valueProperty().bindBidirectional(character.getBackground());
 
         // Create a label as the title for the ComboBox
-        TooltipLabel alignmentLabel = new TooltipLabel(getTranslation("ALIGNMENT"), mainTabPane);
+        TooltipLabel alignmentLabel = new TooltipLabel("ALIGNMENT");
         add(alignmentLabel, 0, 10); // Add the label to the GridPane
         alignmentLabel.getStyleClass().add("bold-label"); // Add CSS class
 
@@ -154,7 +153,7 @@ public class ParametersPane extends GridPane {
             alignments.add(getTranslation(alignmentKey));
         }
 
-        TooltipComboBox alignmentComboBox = new TooltipComboBox(alignments, mainTabPane, false);
+        TooltipComboBox alignmentComboBox = new TooltipComboBox(alignments, false);
         add(alignmentComboBox, 0, 11);
         add(alignmentComboBox.getLabel(), 0, 11);
         alignmentComboBox.disableProperty().bind(character.isEditing().not());
@@ -176,7 +175,7 @@ public class ParametersPane extends GridPane {
             }
         }
 
-        TooltipComboBox  sizeComboBox = new TooltipComboBox(sizes, mainTabPane);
+        TooltipComboBox  sizeComboBox = new TooltipComboBox(sizes);
         sizeComboBox.valueProperty().bindBidirectional(character.getSize());
         sizeComboBox.disableProperty().bind(character.isEditing().not());
 
@@ -221,7 +220,7 @@ public class ParametersPane extends GridPane {
         });
         updateSize.run();
 
-        TooltipLabel speed = new TooltipLabel("", getTranslation("SPEED"), mainTabPane);
+        TooltipLabel speed = new TooltipLabel("", "SPEED");
         speed.textProperty().bind(
             Bindings.createStringBinding(
                 () -> {
@@ -236,7 +235,7 @@ public class ParametersPane extends GridPane {
         );
         add(speed, 0, 14);
 
-        TooltipLabel darkvision = new TooltipLabel("", getTranslation("DARKVISION"), mainTabPane);
+        TooltipLabel darkvision = new TooltipLabel("", "DARKVISION");
         darkvision.textProperty().bind(
             Bindings.createStringBinding(
                 () -> {

@@ -17,7 +17,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
@@ -25,7 +24,6 @@ import javafx.scene.layout.Priority;
 
 public class AbilitiesPane extends GridPane {
     private final ViewModel character;
-    private final TabPane mainTabPane;
     private final InfoTab infoTab;
     private final GridPane abilitiesSection = new GridPane();
     private final String[] abilityNames = getStrings("abilities");
@@ -38,10 +36,9 @@ public class AbilitiesPane extends GridPane {
 
     private final Label points = new Label();
 
-    public AbilitiesPane(ViewModel character, TabPane mainTabPane, InfoTab infoTab) {
+    public AbilitiesPane(ViewModel character, InfoTab infoTab) {
         getStyleClass().add("grid-pane");
         this.character = character;
-        this.mainTabPane = mainTabPane;
         this.infoTab = infoTab;
         // Create sections for abilities, skills, and saving throws
         abilitiesSection.getStyleClass().add("grid-pane");
@@ -50,9 +47,9 @@ public class AbilitiesPane extends GridPane {
         GridPane saveThrowsSection = new GridPane();
         saveThrowsSection.getStyleClass().add("grid-pane");
 
-        TooltipTitledPane abilitiesPane = new TooltipTitledPane(getTranslation("ABILITIES"), abilitiesSection);
-        TooltipTitledPane skillsPane = new TooltipTitledPane(getTranslation("SKILLS"), skillsSection);
-        TooltipTitledPane saveThrowsPane = new TooltipTitledPane(getTranslation("SAVE_THROWS"), saveThrowsSection);
+        TooltipTitledPane abilitiesPane = new TooltipTitledPane("ABILITIES", abilitiesSection);
+        TooltipTitledPane skillsPane = new TooltipTitledPane("SKILLS", skillsSection);
+        TooltipTitledPane saveThrowsPane = new TooltipTitledPane("SAVE_THROWS", saveThrowsSection);
         abilitiesPane.setCollapsible(false);
         skillsPane.setCollapsible(false);
         saveThrowsPane.setCollapsible(false);
@@ -85,7 +82,7 @@ public class AbilitiesPane extends GridPane {
             String ability = abilityNames[i];
 
             // Ability name
-            abilitiesSection.add(new TooltipLabel(getTranslation(ability), mainTabPane), 0, i); // Column 0, Row i
+            abilitiesSection.add(new TooltipLabel(ability), 0, i); // Column 0, Row i
 
             // Checkboxes for +1 and +2 bonuses
             CheckBox bonusOne = new CheckBox();
@@ -142,7 +139,7 @@ public class AbilitiesPane extends GridPane {
             int index = i; // Capture the index for use in the lambda
 
             // ComboBox for selecting the starting value
-            TooltipComboBox comboBox = new TooltipComboBox(character.getSelectableAbilities(), mainTabPane);
+            TooltipComboBox comboBox = new TooltipComboBox(character.getSelectableAbilities());
 
             // Add the ComboBox to the list
             comboBoxes.add(comboBox);
@@ -271,7 +268,7 @@ public class AbilitiesPane extends GridPane {
             String skill = skillNames[i];
 
             // Skill name
-            TooltipLabel label = new TooltipLabel(getTranslation(skill), mainTabPane);
+            TooltipLabel label = new TooltipLabel(skill);
             skillsArea.add(label, 3, i);
 
             // Checkboxes for proficiency and expertise
@@ -324,7 +321,7 @@ public class AbilitiesPane extends GridPane {
             String savingThrow = abilityNames[i];
             
             // Saving throw name
-            TooltipLabel label = new TooltipLabel(getTranslation(savingThrow), mainTabPane);
+            TooltipLabel label = new TooltipLabel(savingThrow);
             savingThrowsArea.add(label, 0, i); // Column 0, Row i
     
             // Checkboxes for proficiency and specialty

@@ -11,6 +11,7 @@ import com.dnd.backend.ItemManager;
 import com.dnd.frontend.Layouts;
 import com.dnd.frontend.NumericFields;
 import com.dnd.frontend.ViewModel;
+import com.dnd.frontend.language.Glossary;
 import com.dnd.frontend.language.TranslationManager;
 import com.dnd.frontend.tooltip.SuggestionTextField;
 import com.dnd.frontend.tooltip.TooltipComboBox;
@@ -30,7 +31,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.Tab;
-import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
@@ -41,13 +41,13 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 public class ExtraTab extends Tab{
-    public ExtraTab(ViewModel character, TabPane mainTabPane){
+    public ExtraTab(ViewModel character){
         setText(getTranslation("EXTRA"));
         GridPane gridPane = new GridPane();
         gridPane.getStyleClass().add("grid-pane");
         
         VBox parametersBox = new VBox(5);
-        TooltipLabel heightLabel = new TooltipLabel(getTranslation("HEIGHT"), mainTabPane);
+        TooltipLabel heightLabel = new TooltipLabel("HEIGHT");
         parametersBox.getChildren().add(heightLabel); // Add the label to the VBox
 
         // This doesn't work with feet. Could be changed. Or you could use real measurement units.
@@ -67,7 +67,7 @@ public class ExtraTab extends Tab{
         parametersBox.getChildren().add(height);
         height.textProperty().bindBidirectional(character.getHeight());
         
-        TooltipLabel weightLabel = new TooltipLabel(getTranslation("WEIGHT"), mainTabPane);
+        TooltipLabel weightLabel = new TooltipLabel("WEIGHT");
         parametersBox.getChildren().add(weightLabel);
 
         TextField weight = new TextField();
@@ -76,7 +76,7 @@ public class ExtraTab extends Tab{
         parametersBox.getChildren().add(weight);
         weight.textProperty().bindBidirectional(character.getWeight());
 
-        TooltipLabel type = new TooltipLabel("", mainTabPane);
+        TooltipLabel type = new TooltipLabel("", "");
         parametersBox.getChildren().add(type);
         type.textProperty().bind(
             Bindings.createStringBinding(
@@ -92,6 +92,7 @@ public class ExtraTab extends Tab{
             boolean hasType = (value != null && !value.isEmpty());
             type.setVisible(hasType);
             type.setManaged(hasType);
+            type.setTooltipId(value);
         };
         character.getCreatureType().addListener((_, _, _) -> {
             updateTypeVisibility.run();
@@ -108,7 +109,7 @@ public class ExtraTab extends Tab{
         customGrid.getStyleClass().add("grid-pane");
         customValues.setContent(customGrid);
 
-        TooltipLabel hpLabel = new TooltipLabel(getTranslation("HIT_POINTS_BONUS") + ": ", getTranslation("HIT_POINTS_BONUS"), mainTabPane);
+        TooltipLabel hpLabel = new TooltipLabel(getTranslation("HIT_POINTS_BONUS") + ": ", "HIT_POINTS_BONUS");
         TextField hpField = new TextField();
         NumericFields.bind(hpField, character.getCustomHealth(), 4);
 
@@ -117,7 +118,7 @@ public class ExtraTab extends Tab{
         hpBox.getChildren().add(hpField);
         customGrid.add(hpBox, 0, 0, 3 ,1);
 
-        TooltipLabel customArmorClassLabel = new TooltipLabel(getTranslation("ARMOR_CLASS") + ": ", getTranslation("ARMOR_CLASS"), mainTabPane);
+        TooltipLabel customArmorClassLabel = new TooltipLabel(getTranslation("ARMOR_CLASS") + ": ", "ARMOR_CLASS");
         TextField customArmorClassField = new TextField();
         NumericFields.bind(customArmorClassField, character.getCustomAC(), 2);
 
@@ -154,7 +155,7 @@ public class ExtraTab extends Tab{
         customItemsPane.setContent(itemBox);
 
         ObservableList<String> itemTypes = FXCollections.observableArrayList("ITEM", "WEAPON", "ARMOR", "SHIELD", "TOOL");
-        TooltipComboBox itemType = new TooltipComboBox(itemTypes, mainTabPane);
+        TooltipComboBox itemType = new TooltipComboBox(itemTypes);
         itemType.setValue("ITEM");
         itemBox.getChildren().add(itemType);
 
@@ -178,7 +179,7 @@ public class ExtraTab extends Tab{
         itemCost.setTextFormatter(NumericFields.digits());
 
         Label itemCostUnitLabel = new Label(" " + getTranslation("ITEM_COST_UNIT") + ": ");
-        TooltipComboBox itemCostUnit = new TooltipComboBox(FXCollections.observableArrayList(getStrings("money")), mainTabPane);
+        TooltipComboBox itemCostUnit = new TooltipComboBox(FXCollections.observableArrayList(getStrings("money")));
         itemCostUnit.getSelectionModel().select(2);
 
         costBox.getChildren().addAll(itemCost, itemCostUnitLabel, itemCostUnit);
@@ -208,17 +209,17 @@ public class ExtraTab extends Tab{
         weaponBox.getChildren().add(damageBox);
 
         Label attributesLabel = new Label(getTranslation("WEAPON_ATTRIBUTES") + " (" + getTranslation("HOLD_MESSAGE") + ")");
-        TooltipListView attributesList = new TooltipListView(FXCollections.observableArrayList(weaponAttributes), mainTabPane);
+        TooltipListView attributesList = new TooltipListView(FXCollections.observableArrayList(weaponAttributes));
         configListView(attributesList);
         weaponBox.getChildren().addAll(attributesLabel, attributesList);
 
         Label propertiesLabel = new Label(getTranslation("WEAPON_PROPERTIES") + " (" + getTranslation("HOLD_MESSAGE") + ")");
-        TooltipListView propertiesList = new TooltipListView(FXCollections.observableArrayList(weaponProperties), mainTabPane);
+        TooltipListView propertiesList = new TooltipListView(FXCollections.observableArrayList(weaponProperties));
         configListView(propertiesList);
         weaponBox.getChildren().addAll(propertiesLabel, propertiesList);
 
         Label tagsLabel = new Label(getTranslation("WEAPON_TAGS") + " (" + getTranslation("HOLD_MESSAGE") + ")");
-        TooltipListView weaponTagsList = new TooltipListView(FXCollections.observableArrayList(weaponTags), mainTabPane);
+        TooltipListView weaponTagsList = new TooltipListView(FXCollections.observableArrayList(weaponTags));
         configListView(weaponTagsList);
         weaponBox.getChildren().addAll(tagsLabel, weaponTagsList);
 
@@ -227,7 +228,7 @@ public class ExtraTab extends Tab{
         for (String mastery : weaponMasteries) {
             masteriesList.add(getTranslation(mastery));
         }
-        TooltipComboBox masteryComboBox = new TooltipComboBox(masteriesList, mainTabPane);
+        TooltipComboBox masteryComboBox = new TooltipComboBox(masteriesList);
         masteryComboBox.getSelectionModel().selectFirst();
         weaponBox.getChildren().addAll(masteryLabel, masteryComboBox);
 
@@ -299,7 +300,7 @@ public class ExtraTab extends Tab{
 
         HBox dexterityBox = Layouts.row();
         ObservableList<String> dexterityModes = FXCollections.observableArrayList("NO_BONUS", "FULL_BONUS", "LIMITED_BONUS");
-        TooltipComboBox dexterityMode = new TooltipComboBox(dexterityModes, mainTabPane);
+        TooltipComboBox dexterityMode = new TooltipComboBox(dexterityModes);
         dexterityMode.setValue(getTranslation("FULL_BONUS"));
         TextField dexterityLimit = new TextField();
         dexterityLimit.setPromptText(getTranslation("DEXTERITY_BONUS_LIMIT"));
@@ -339,7 +340,7 @@ public class ExtraTab extends Tab{
         CheckBox stealthDisadvantage = new CheckBox(getTranslation("STEALTH_DISADVANTAGE"));
         armorBox.getChildren().add(stealthDisadvantage);
 
-        TooltipComboBox armorTagsComboBox = new TooltipComboBox(FXCollections.observableArrayList(armorTags), mainTabPane);
+        TooltipComboBox armorTagsComboBox = new TooltipComboBox(FXCollections.observableArrayList(armorTags));
         armorTagsComboBox.getSelectionModel().selectFirst();
         armorBox.getChildren().add(armorTagsComboBox);
 
@@ -352,7 +353,7 @@ public class ExtraTab extends Tab{
         shieldBox.setManaged(false);
 
         VBox toolBox = new VBox(5);
-        TooltipComboBox ability = new TooltipComboBox(FXCollections.observableArrayList(getStrings("abilities")), mainTabPane, false);
+        TooltipComboBox ability = new TooltipComboBox(FXCollections.observableArrayList(getStrings("abilities")), false);
         ability.getSelectionModel().selectFirst();
 
         HBox utilize1 = Layouts.row();
@@ -427,7 +428,7 @@ public class ExtraTab extends Tab{
         Button deleteItem = new Button(getTranslation("DELETE_SELECTED"));
         Button clearSelection = new Button(getTranslation("CLEAR_SELECTION"));
         ObservableList<String> customItems = FXCollections.observableArrayList();
-        TooltipComboBox existingItems = new TooltipComboBox(customItems, mainTabPane);    
+        TooltipComboBox existingItems = new TooltipComboBox(customItems);    
         existingItems.setPromptText(getTranslation("SELECT_ITEM_TO_LOAD"));    
 
         Label itemSaveResultLabel = new Label();
@@ -791,25 +792,25 @@ public class ExtraTab extends Tab{
         backgroundBox.getChildren().add(backgroundName);
 
         Label abilitiesLabel = new Label(getTranslation("ABILITIES") + " (" + getTranslation("HOLD_MESSAGE") + ")");
-        TooltipListView abilitiesList = new TooltipListView(FXCollections.observableArrayList(getStrings("abilities")), mainTabPane);
+        TooltipListView abilitiesList = new TooltipListView(FXCollections.observableArrayList(getStrings("abilities")));
         configListView(abilitiesList);
         backgroundBox.getChildren().addAll(abilitiesLabel, abilitiesList);
 
         Label skillsLabel = new Label(getTranslation("SKILLS") + " (" + getTranslation("HOLD_MESSAGE") + ")");
-        TooltipListView skillsList = new TooltipListView(FXCollections.observableArrayList(getStrings("skills")), mainTabPane);
+        TooltipListView skillsList = new TooltipListView(FXCollections.observableArrayList(getStrings("skills")));
         configListView(skillsList);
         backgroundBox.getChildren().addAll(skillsLabel, skillsList);
 
         HBox featsBox = Layouts.row();
         Label featLabel = new Label(getTranslation("FEAT") + ": ");
-        TooltipComboBox featComboBox = new TooltipComboBox(FXCollections.observableArrayList(getOriginFeats()), mainTabPane);
+        TooltipComboBox featComboBox = new TooltipComboBox(FXCollections.observableArrayList(getOriginFeats()));
         featComboBox.getSelectionModel().selectFirst();
         featsBox.getChildren().addAll(featLabel, featComboBox);
         backgroundBox.getChildren().add(featsBox);
 
         HBox toolsBox = Layouts.row();
         Label toolLabel = new Label(getTranslation("TOOL") + ": ");
-        TooltipComboBox toolComboBox = new TooltipComboBox(FXCollections.observableArrayList(getTools()), mainTabPane);
+        TooltipComboBox toolComboBox = new TooltipComboBox(FXCollections.observableArrayList(getTools()));
         toolComboBox.getSelectionModel().selectFirst();
         toolsBox.getChildren().addAll(toolLabel, toolComboBox);
         backgroundBox.getChildren().add(toolsBox);
@@ -858,7 +859,7 @@ public class ExtraTab extends Tab{
         Button deleteBackground = new Button(getTranslation("DELETE_SELECTED"));
         Button clearBackground = new Button(getTranslation("CLEAR_SELECTION"));
         ObservableList<String> customBackgrounds = FXCollections.observableArrayList();
-        TooltipComboBox existingBackgrounds = new TooltipComboBox(customBackgrounds, mainTabPane);
+        TooltipComboBox existingBackgrounds = new TooltipComboBox(customBackgrounds);
         existingBackgrounds.setPromptText(getTranslation("SELECT_BACKGROUND_TO_LOAD"));
 
         Label backgroundSaveResultLabel = new Label();
@@ -875,6 +876,7 @@ public class ExtraTab extends Tab{
             existingBackgrounds.getSelectionModel().clearSelection();
             existingBackgrounds.updateCombinedItems();
             TranslationManager.refresh();
+            Glossary.refresh(); // background descriptions live in the glossary
         };
         refreshBackgrounds.run();
 

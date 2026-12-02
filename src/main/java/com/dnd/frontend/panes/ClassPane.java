@@ -12,24 +12,23 @@ import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
-import javafx.scene.control.TabPane;
 import javafx.scene.layout.GridPane;
 
 public class ClassPane extends GridPane {
-    public ClassPane(ViewModel character, TabPane mainTabPane, int classIndex, List<TooltipComboBox> classComboBoxes) {
+    public ClassPane(ViewModel character, int classIndex, List<TooltipComboBox> classComboBoxes) {
         getStyleClass().add("grid-pane");
 
         // Create a label as the title for the ComboBox
-        TooltipLabel classeLabel = new TooltipLabel(getTranslation("CLASS"), mainTabPane);
+        TooltipLabel classeLabel = new TooltipLabel("CLASS");
         add(classeLabel, 0, 0); // Add the label to the GridPane (Column 0, Row 0)
         classeLabel.getStyleClass().add("bold-label"); // Add CSS class
 
         // Create the first ComboBox (class selection)
         TooltipComboBox classComboBox;
         if (classIndex == 0) {
-            classComboBox = new TooltipComboBox(character.getMainClasses(), mainTabPane);
+            classComboBox = new TooltipComboBox(character.getMainClasses());
         } else {
-            classComboBox = new TooltipComboBox(character.getSelectableClasses(), mainTabPane);
+            classComboBox = new TooltipComboBox(character.getSelectableClasses());
         }
         add(classComboBox, 0, 1);
         add(classComboBox.getLabel(), 0, 1);
@@ -52,12 +51,12 @@ public class ClassPane extends GridPane {
         classComboBox.valueProperty().bindBidirectional(character.getClasse(classIndex));
 
         // Create a label as the title for the second ComboBox
-        TooltipLabel subclassLabel = new TooltipLabel(getTranslation("SUBCLASS"), mainTabPane);
+        TooltipLabel subclassLabel = new TooltipLabel("SUBCLASS");
         subclassLabel.getStyleClass().add("bold-label"); // Add CSS class
         add(subclassLabel, 0, 2);
 
         // Create the second ComboBox (subclass selection)
-        TooltipComboBox subclassComboBox = new TooltipComboBox(character.getSelectableSubclasses(classIndex), mainTabPane);
+        TooltipComboBox subclassComboBox = new TooltipComboBox(character.getSelectableSubclasses(classIndex));
         add(subclassComboBox, 0, 3);
         add(subclassComboBox.getLabel(), 0, 3);
         Runnable hideSublcasses = () -> {
@@ -80,13 +79,13 @@ public class ClassPane extends GridPane {
         subclassComboBox.valueProperty().bindBidirectional(character.getSubclass(classIndex));
         subclassComboBox.disableProperty().bind(character.isEditing().not());
 
-        TooltipLabel levelLabel = new TooltipLabel(getTranslation("LEVEL"), mainTabPane);
+        TooltipLabel levelLabel = new TooltipLabel("LEVEL");
         levelLabel.getStyleClass().add("bold-label");
         add(levelLabel, 0, 4);
         
         ObservableList<String> levels = FXCollections.observableArrayList();
         
-        TooltipComboBox levelComboBox = new TooltipComboBox(levels, mainTabPane);
+        TooltipComboBox levelComboBox = new TooltipComboBox(levels);
         levelComboBox.disableProperty().bind(character.isEditing().not());
         add(levelComboBox, 0, 5);
         Runnable hideLevel = () -> {
@@ -105,7 +104,7 @@ public class ClassPane extends GridPane {
         hideLevel.run();
         character.getClasse(classIndex).addListener((_) -> hideLevel.run());
 
-        TooltipLabel featsLabel = new TooltipLabel(getTranslation("FEATS") + ":",getTranslation("FEATS"), mainTabPane);
+        TooltipLabel featsLabel = new TooltipLabel(getTranslation("FEATS") + ":", "FEATS");
         featsLabel.getStyleClass().add("bold-label");
 
         // Using a List instead of an array for type security (reminder for me: it means that arrays lose the info about <String>)
@@ -128,7 +127,7 @@ public class ClassPane extends GridPane {
         character.getBackground().addListener((_, _, _) -> updateFeatsLabel.run());
         updateFeatsLabel.run();
 
-        TooltipLabel fightingStylesLabel = new TooltipLabel(getTranslation("FIGHTING_STYLES") + ":",getTranslation("FIGHTING_STYLES"), mainTabPane);
+        TooltipLabel fightingStylesLabel = new TooltipLabel(getTranslation("FIGHTING_STYLES") + ":", "FIGHTING_STYLES");
         fightingStylesLabel.getStyleClass().add("bold-label");
 
         int maxFightingStyles = character.getMaxFightingStyles();
@@ -182,13 +181,13 @@ public class ClassPane extends GridPane {
         // Done this way so that the tooltip updates when the origin feat changes (could be done by modifying the TooltipLabel class, but it seemed simpler this way... I'll be doing it in the future, for now this should work)
         if (classIndex == 0) {
             List<TooltipLabel> originFeats = new ArrayList<>(1);
-            originFeats.add(new TooltipLabel(getTranslation("FEAT"), mainTabPane));
+            originFeats.add(new TooltipLabel("FEAT"));
             
             Runnable updateOriginFeat = () -> {
                 String background = character.getBackground().get();
                 if (!background.equals("RANDOM")) {
                     // TODO: spaces
-                    TooltipLabel originFeat = new TooltipLabel("   " + getTranslation(character.getOriginFeat().get()), getTranslation(character.getOriginFeat().get()), mainTabPane);
+                    TooltipLabel originFeat = new TooltipLabel("   " + getTranslation(character.getOriginFeat().get()), character.getOriginFeat().get());
                     getChildren().remove(originFeats.get(0));
                     originFeats.remove(0);
                     add(originFeat, 0, 7);
@@ -207,8 +206,8 @@ public class ClassPane extends GridPane {
             ObservableList<String> observableArrayListOne = FXCollections.observableArrayList();
             ObservableList<String> observableArrayListTwo = FXCollections.observableArrayList();
 
-            TooltipComboBox one = new TooltipComboBox(observableArrayListOne, mainTabPane);
-            TooltipComboBox two = new TooltipComboBox(observableArrayListTwo, mainTabPane);
+            TooltipComboBox one = new TooltipComboBox(observableArrayListOne);
+            TooltipComboBox two = new TooltipComboBox(observableArrayListTwo);
             
             featOnes.add(one);
             featTwos.add(two);
@@ -325,7 +324,7 @@ public class ClassPane extends GridPane {
         character.getAvailableFeats(classIndex).addListener(_ -> updateAvailableFeats.run());
 
         for (int i = 0; i < maxFeats; i++) {
-            TooltipComboBox comboBox = new TooltipComboBox(character.getSelectableFeats(classIndex), mainTabPane);
+            TooltipComboBox comboBox = new TooltipComboBox(character.getSelectableFeats(classIndex));
             feats.add(comboBox);
             if (character.isLevelingUp().get()) {
                 comboBox.setDisable(true);
@@ -365,7 +364,7 @@ public class ClassPane extends GridPane {
         character.getAvailableFightingStyles(classIndex).addListener(_ -> updateAvailableFightingStyles.run());
         
         for (int i = 0; i < maxFightingStyles; i++) {
-            TooltipComboBox comboBox = new TooltipComboBox(character.getSelectableFightingStyles(classIndex), mainTabPane);
+            TooltipComboBox comboBox = new TooltipComboBox(character.getSelectableFightingStyles(classIndex));
             fightingStyles.add(comboBox);
 
             Runnable disableFightingStyles = () -> {

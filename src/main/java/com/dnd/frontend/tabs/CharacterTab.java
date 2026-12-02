@@ -33,9 +33,9 @@ public class CharacterTab extends Tab{
         subTabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE); // Prevent closing sub-tabs
 
         InfoTab infoTab = new InfoTab(character, mainTabPane, stage);
-        MagicTab magicTab = new MagicTab(character, mainTabPane, infoTab);
-        StatusTab statusTab = new StatusTab(character, mainTabPane);
-        ExtraTab extraTab = new ExtraTab(character, mainTabPane);
+        MagicTab magicTab = new MagicTab(character, infoTab);
+        StatusTab statusTab = new StatusTab(character);
+        ExtraTab extraTab = new ExtraTab(character);
 
         // Add sub-tabs
         subTabPane.getTabs().addAll(infoTab, magicTab, statusTab, extraTab);

@@ -47,10 +47,23 @@ public class CustomBackgroundWriter {
         for (String language : GroupManager.getInstance().getStrings("languages")) {
             String lan = GroupManager.getInstance().getString("languages", language);
             CustomContentFiles.upsertProperty(customDir.resolve("translations_" + lan + ".properties"), key, cleanName);
-            CustomContentFiles.upsertProperty(customDir.resolve("definitions_" + lan + ".properties"), key, cleanDescription);
+            CustomContentFiles.upsertProperty(customDir.resolve(glossaryFile(lan)), key + DESCRIPTION_SUFFIX, cleanDescription);
+            CustomContentFiles.removeProperty(customDir.resolve(legacyDefinitionsFile(lan)), key);
         }
 
         return key;
+    }
+
+    /** The description is the background's glossary definition (opened with F on the background). */
+    private static final String DESCRIPTION_SUFFIX = ".text";
+
+    private static String glossaryFile(String language) {
+        return "glossary_" + language + ".properties";
+    }
+
+    /** Where descriptions were saved before the glossary existed. */
+    private static String legacyDefinitionsFile(String language) {
+        return "definitions_" + language + ".properties";
     }
 
     private static String toBackgroundKey(String itemName) {
@@ -144,7 +157,10 @@ public class CustomBackgroundWriter {
 
         String lan = TranslationManager.getLang();
         String name = CustomContentFiles.getProperty(customDir.resolve("translations_" + lan + ".properties"), cleanKey, cleanKey);
-        String description = CustomContentFiles.getProperty(customDir.resolve("definitions_" + lan + ".properties"), cleanKey, "");
+        String description = CustomContentFiles.getProperty(customDir.resolve(glossaryFile(lan)), cleanKey + DESCRIPTION_SUFFIX, "");
+        if (description.isEmpty()) { // saved by an older version
+            description = CustomContentFiles.getProperty(customDir.resolve(legacyDefinitionsFile(lan)), cleanKey, "");
+        }
 
         return new CustomBackgroundData(
             cleanKey,
@@ -336,7 +352,8 @@ public class CustomBackgroundWriter {
         for (String language : GroupManager.getInstance().getStrings("languages")) {
             String lan = GroupManager.getInstance().getString("languages", language);
             CustomContentFiles.removeProperty(customDir.resolve("translations_" + lan + ".properties"), cleanKey);
-            CustomContentFiles.removeProperty(customDir.resolve("definitions_" + lan + ".properties"), cleanKey);
+            CustomContentFiles.removeProperty(customDir.resolve(glossaryFile(lan)), cleanKey + DESCRIPTION_SUFFIX);
+            CustomContentFiles.removeProperty(customDir.resolve(legacyDefinitionsFile(lan)), cleanKey);
         }
     }
 

@@ -50,18 +50,18 @@ public class InfoTab extends Tab {
         gridPane.getStyleClass().add("grid-pane");
 
         // Add subareas to the grid
-        AbilitiesPane abilitiesPane = new AbilitiesPane(character, mainTabPane, this);
+        AbilitiesPane abilitiesPane = new AbilitiesPane(character, this);
         addTitledPane("ABILITIES_AND_SKILLS", abilitiesPane, 0, 0, 4, 1);
-        HealthPane healthPane = new HealthPane(character, mainTabPane, this);
+        HealthPane healthPane = new HealthPane(character, this);
         addTitledPane("HEALTH", healthPane, 0, 1, 1, 1);
-        addTitledPane("PARAMETERS", new ParametersPane(character, mainTabPane), 0, 2, 2, 1);
-        EquipmentPane equipmentPane = new EquipmentPane(character, mainTabPane);
+        addTitledPane("PARAMETERS", new ParametersPane(character), 0, 2, 2, 1);
+        EquipmentPane equipmentPane = new EquipmentPane(character);
         addTitledPane("EQUIPMENT", equipmentPane , 3, 3, 2, 1);
-        TabPane classTabs = addClass(character, mainTabPane, 2, 1, 3, 2);
+        TabPane classTabs = addClass(character, 2, 1, 3, 2);
         systemPane = new SystemPane(mainTabPane, abilitiesPane, healthPane, classTabs, character, stage, this);
         addTitledPane("SYSTEM", systemPane, 4, 0, 1, 1);
-        addTitledPane("PROFICIENCIES_AND_TRAITS", new ProficienciesPane(character, mainTabPane), 0, 3, 3, 1);
-        addTitledPane("COMBAT", new CombatPane(mainTabPane, character, this), 1, 1, 1, 1);
+        addTitledPane("PROFICIENCIES_AND_TRAITS", new ProficienciesPane(character), 0, 3, 3, 1);
+        addTitledPane("COMBAT", new CombatPane(character, this), 1, 1, 1, 1);
 
         // Fixed proportions: panels keep their place and size whatever they contain,
         // and anything that doesn't fit scrolls inside its own panel.
@@ -83,7 +83,7 @@ public class InfoTab extends Tab {
         scrollPane.setFitToWidth(true);
         scrollPane.setFitToHeight(true); // content fills the panel; it only scrolls when it really doesn't fit
 
-        TooltipTitledPane titledPane = new TooltipTitledPane(getTranslation(title), scrollPane);
+        TooltipTitledPane titledPane = new TooltipTitledPane(title, scrollPane);
         Layouts.fillCell(titledPane);
         titledPane.setCollapsible(false);
         titledPane.setCursor(Cursor.DEFAULT);
@@ -92,10 +92,10 @@ public class InfoTab extends Tab {
         GridPane.setColumnSpan(titledPane, columnSpan);
     }
     
-    private TabPane addClass(ViewModel character, TabPane mainTabPane, int row, int column, int rowSpan, int columnSpan) {
+    private TabPane addClass(ViewModel character, int row, int column, int rowSpan, int columnSpan) {
         List<TooltipComboBox> classes = new ArrayList<>(maxClasses);
 
-        ClassPane pane = new ClassPane(character, mainTabPane, 0, classes);
+        ClassPane pane = new ClassPane(character, 0, classes);
         // Wrap the pane in a ScrollPane
         ScrollPane scrollPane = new ScrollPane(pane);
         scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
@@ -145,7 +145,7 @@ public class InfoTab extends Tab {
 
         for (int i = 1; i < maxClasses; i++) {
             int index = i;
-            ClassPane newPane = new ClassPane(character, mainTabPane, index, classes);
+            ClassPane newPane = new ClassPane(character, index, classes);
             // Wrap the pane in a ScrollPane
             ScrollPane newScrollPane = new ScrollPane(newPane);
             newScrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);

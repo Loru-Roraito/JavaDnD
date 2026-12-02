@@ -577,22 +577,35 @@
     -fx-padding: 2px; /* JavaFX-specific */
 }
 
-.tooltip {
-    background-color: #e2d4aa; /* Standard CSS */
+/* Tooltips and frozen tooltips (see Tooltips.java) */
+.glossary-popup {
     -fx-background-color: #e2d4aa;
-
-    -fx-text-fill: #2a1a10;
-
-    border-color: #7b3e19; /* Standard CSS */
     -fx-border-color: #7b3e19;
+    -fx-border-width: 1px;
+    -fx-border-radius: 5.01px;
+    -fx-background-radius: 5.01px;
+    -fx-padding: 8px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 6, 0, 2, 2);
+}
 
-    -fx-show-delay: 10ms; /* Delay before showing the tooltip */
+.glossary-popup .text {
+    -fx-fill: #2a1a10;
+}
 
-    border-radius: 5.01px; /* Standard CSS */
-    -fx-border-radius: 5.01px; /* JavaFX-specific */
+/* A word that links to a glossary entry (in tooltips, definitions and trait descriptions) */
+.glossary-link,
+.glossary-popup .glossary-link {
+    -fx-fill: #9b1c1c; /* crimson: stands out from the brown text, readable on the parchment backgrounds (contrast > 5:1) */
+}
 
-    -fx-background-radius: 5.01px; /* Match the border radius */
-    -fx-background-insets: 0; /* Prevent background from overflowing TODO: not working */
+.glossary-link:hover {
+    -fx-underline: true;
+}
+
+/* Title at the top of a definition tab */
+.glossary-title {
+    -fx-font-weight: bold;
+    -fx-font-size: 1.5em;
 }
 
 /* Default TextField styling */

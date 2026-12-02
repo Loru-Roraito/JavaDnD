@@ -4,7 +4,6 @@ import java.text.Collator;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-import com.dnd.frontend.language.DefinitionManager;
 import com.dnd.frontend.language.TranslationManager;
 
 import javafx.application.Platform;
@@ -17,34 +16,28 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.PopupControl;
-import javafx.scene.control.TabPane;
-import javafx.scene.control.Tooltip;
-import javafx.scene.input.KeyCode;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.StringConverter;
 
 public class TooltipComboBox extends ComboBox<String> {
-    private final TabPane mainTabPane;
-    private String hoveredItem;
     private ListView<String> listView;
     private PopupControl popup;
     private TooltipLabel replacementLabel; // Label to show when disabled
     private final ObservableList<String> combinedItems; // Combined list with current selection
     private final ObservableList<String> sourceItems; // Reference to original items
     private final ObservableList<String> forbiddenItems;
-    private final Tooltip tooltip;
 
-    public TooltipComboBox(ObservableList<String> items, TabPane mainTabPane) {
-        this(items, mainTabPane, FXCollections.observableArrayList(), true);
+    public TooltipComboBox(ObservableList<String> items) {
+        this(items, FXCollections.observableArrayList(), true);
     }
 
-    public TooltipComboBox(ObservableList<String> items, TabPane mainTabPane, boolean sort) {
-        this(items, mainTabPane, FXCollections.observableArrayList(), sort);
+    public TooltipComboBox(ObservableList<String> items, boolean sort) {
+        this(items, FXCollections.observableArrayList(), sort);
     }
 
-    public TooltipComboBox(ObservableList<String> items, TabPane mainTabPane, ObservableList<String> forbiddenItems) {
-        this(items, mainTabPane, forbiddenItems, true);
+    public TooltipComboBox(ObservableList<String> items, ObservableList<String> forbiddenItems) {
+        this(items, forbiddenItems, true);
     }
 
     private static final Pattern NUMBER = Pattern.compile("-?\\d+(\\.\\d+)?");
@@ -55,9 +48,8 @@ public class TooltipComboBox extends ComboBox<String> {
         return ra ? -1 : 1;
     }
 
-    public TooltipComboBox(ObservableList<String> items, TabPane mainTabPane, ObservableList<String> forbiddenItems, boolean sort) {
+    public TooltipComboBox(ObservableList<String> items, ObservableList<String> forbiddenItems, boolean sort) {
         super(FXCollections.observableArrayList());
-        this.mainTabPane = mainTabPane;
         sourceItems = items;
         this.forbiddenItems = forbiddenItems;
         combinedItems = FXCollections.observableArrayList(items);
@@ -110,9 +102,8 @@ public class TooltipComboBox extends ComboBox<String> {
             }
         });
 
-        tooltip = assignTooltip();
+        Tooltips.install(this, () -> TooltipContent.of(getValue()));
         createPopup();
-        setupKeyListener();
         setupComboBoxScrolling();
         setupClickHandling();
         setupDisabledListener();
@@ -141,7 +132,7 @@ public class TooltipComboBox extends ComboBox<String> {
     }
 
     private void setupDisabledListener() {
-        replacementLabel = new TooltipLabel("", "", mainTabPane);
+        replacementLabel = new TooltipLabel("", "");
         replacementLabel.getStyleClass().add("combo-box-disabled-label");
         replacementLabel.setVisible(false);
         replacementLabel.setManaged(false);
@@ -167,30 +158,23 @@ public class TooltipComboBox extends ComboBox<String> {
             }
         });
 
-        this.valueProperty().addListener((_, _, _) -> {
-            updateLabel();
-            if (getValue() != null) {
-                DefinitionManager.updateTooltip(this, tooltip, getTranslation(getValue()));
-            } else {
-                DefinitionManager.updateTooltip(this, tooltip, "");
-            }
-        });
+        this.valueProperty().addListener((_, _, _) -> updateLabel());
     }
 
     private void updateLabel() {
         if (getValue() == null || getValue().isBlank()) {
             replacementLabel.setText("");
-            replacementLabel.update("");
+            replacementLabel.setTooltipId("");
             return;
         }
         String currentValue = getTranslation(getValue());
         if (currentValue != null) {
             // TODO: spaces
             replacementLabel.setText("   " + currentValue);
-            replacementLabel.update(currentValue);
+            replacementLabel.setTooltipId(getValue());
         } else {
             replacementLabel.setText("");
-            replacementLabel.update("");
+            replacementLabel.setTooltipId("");
         }
     }
 
@@ -218,12 +202,9 @@ public class TooltipComboBox extends ComboBox<String> {
                 }
             }
 
-            {   // Event to track the hovered item
-                this.setOnMouseEntered(_ -> {
-                    hoveredItem = getItem();
-                    DefinitionManager.updateTooltip(this, tooltip, getTranslation(hoveredItem));
-                });
-                
+            {
+                Tooltips.install(this, () -> TooltipContent.of(getItem())); // cells are reused: read the item on hover
+
                 // Handle mouse clicks on cells
                 this.setOnMouseClicked(event -> {
                     if (!isEmpty() && getItem() != null) {
@@ -341,32 +322,8 @@ public class TooltipComboBox extends ComboBox<String> {
         return listView;
     }
 
-    private Tooltip assignTooltip() {
-        return DefinitionManager.assignTooltip(this, "");
-    }
 
-    private void setupKeyListener() {
-        // Request focus when the mouse enters
-        this.setOnMouseEntered(_ -> {
-            if (!FrozenTooltipManager.isFrozen().get()) {
-                this.requestFocus();
-            }
-        });
-        
-        this.setOnKeyPressed(event -> {
-            if (event.getCode() == KeyCode.T) {
-                FrozenTooltipManager.freeze(tooltip, this, mainTabPane);
-            } else if (event.getCode() == KeyCode.F) {
-                openDefinitionTab(getTranslation(hoveredItem));
-            }
-        });
 
-        this.setFocusTraversable(true);
-    }
-
-    private void openDefinitionTab(String text) {
-        DefinitionManager.openDefinitionTab(text, mainTabPane);
-    }
 
     private String getTranslation(String key) {
         return TranslationManager.getTranslation(key);

@@ -19,7 +19,6 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -36,7 +35,7 @@ public class EquipmentPane extends GridPane {
     private String textBackground = "";
     private String goldBackground = "";
 
-    public EquipmentPane(ViewModel character, TabPane mainTabPane) {
+    public EquipmentPane(ViewModel character) {
         getStyleClass().add("grid-pane");
 
         GridPane moneyPane = new GridPane();
@@ -44,7 +43,7 @@ public class EquipmentPane extends GridPane {
 
         String[] coins = {"COPPER", "SILVER", "ELECTRUM", "GOLD", "PLATINUM"}; // same order as the character's money
         for (int i = 0; i < coins.length; i++) {
-            TooltipLabel coinLabel = new TooltipLabel(getTranslation(coins[i]) + ":", getTranslation(coins[i]), mainTabPane);
+            TooltipLabel coinLabel = new TooltipLabel(getTranslation(coins[i]) + ":", coins[i]);
             TextField coinField = new TextField();
             coinField.setTextFormatter(NumericFields.digits());
             coinField.textProperty().bindBidirectional(character.getMoneyShown(i));
@@ -61,7 +60,7 @@ public class EquipmentPane extends GridPane {
 
         ObservableList<String> backgroundEquipments = FXCollections.observableArrayList();
         backgroundEquipments.add(getTranslation("RANDOM"));
-        TooltipComboBox backgroundEquipment = new TooltipComboBox(backgroundEquipments, mainTabPane);
+        TooltipComboBox backgroundEquipment = new TooltipComboBox(backgroundEquipments);
         backgroundEquipment.managedProperty().bind(character.isGenerator());
         backgroundEquipment.visibleProperty().bind(character.isGenerator());
 
@@ -127,7 +126,7 @@ public class EquipmentPane extends GridPane {
                             String[] set = getTranslations(getStrings("sets", equip));
                             ObservableList<String> items = FXCollections.observableArrayList(set);
                             items.add(0, getTranslation("RANDOM"));
-                            TooltipComboBox comboBox = new TooltipComboBox(items, mainTabPane);
+                            TooltipComboBox comboBox = new TooltipComboBox(items);
                             comboBox.managedProperty().bind(character.isGenerator());
                             comboBox.visibleProperty().bind(character.isGenerator());
                             backgroundComboBoxes.add(comboBox);
@@ -151,7 +150,7 @@ public class EquipmentPane extends GridPane {
 
         ObservableList<String> classEquipments = FXCollections.observableArrayList();
         classEquipments.add(getTranslation("RANDOM"));
-        TooltipComboBox classEquipment = new TooltipComboBox(classEquipments, mainTabPane);
+        TooltipComboBox classEquipment = new TooltipComboBox(classEquipments);
         classEquipment.managedProperty().bind(character.isGenerator());
         classEquipment.visibleProperty().bind(character.isGenerator());
 
@@ -217,7 +216,7 @@ public class EquipmentPane extends GridPane {
                             String[] set = getTranslations(getStrings("sets", equip));
                             ObservableList<String> items = FXCollections.observableArrayList(set);
                             items.add(0, getTranslation("RANDOM"));
-                            TooltipComboBox comboBox = new TooltipComboBox(items, mainTabPane);
+                            TooltipComboBox comboBox = new TooltipComboBox(items);
                             comboBox.managedProperty().bind(character.isGenerator());
                             comboBox.visibleProperty().bind(character.isGenerator());
                             classComboBoxes.add(comboBox);
@@ -243,7 +242,7 @@ public class EquipmentPane extends GridPane {
             for (Item item : character.getItems().getList()) {
                 HBox itemBox = new HBox(5);
                 ObservableInteger quantityProperty = item.getQuantityProperty();
-                TooltipLabel itemLabel = new TooltipLabel(item, mainTabPane);
+                TooltipLabel itemLabel = new TooltipLabel(item);
 
                 String type = item.getType();
                 String[] properties = item.getProperties();

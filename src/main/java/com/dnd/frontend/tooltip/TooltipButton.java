@@ -1,65 +1,31 @@
 package com.dnd.frontend.tooltip;
 
-import com.dnd.frontend.language.DefinitionManager;
+import com.dnd.frontend.language.TranslationManager;
 
 import javafx.scene.control.Button;
-import javafx.scene.control.TabPane;
-import javafx.scene.control.Tooltip;
-import javafx.scene.input.KeyCode;
 
+/** A Button with the tooltip of a glossary entry. */
 public class TooltipButton extends Button {
-    private final TabPane mainTabPane;
-    private final Tooltip tooltip;
-    private String tooltipKey;
-    public TooltipButton(String text, TabPane mainTabPane) {
+    /** Shows the translation of the ID, with its tooltip. */
+    public TooltipButton(String id) {
+        this(TranslationManager.getTranslation(id), id);
+    }
+
+    /** Shows the given text, with the tooltip of the ID. */
+    public TooltipButton(String text, String id) {
         super(text);
         setMinWidth(USE_PREF_SIZE); // never shrink a button to "..." when space is short
-        this.mainTabPane = mainTabPane;
-        tooltip = assignTooltip(text);
-        tooltipKey = text;
-        setupKeyListener(text);
-
-        this.textProperty().addListener((_) -> {
-            update(this.getText());
-        });
+        setTooltipId(id);
     }
 
-    public void update(String newTooltipKey) {
-        tooltipKey = newTooltipKey;
-        DefinitionManager.updateTooltip(this, tooltip, tooltipKey);
+    /** Changes the tooltip, keeping the text. */
+    public void setTooltipId(String id) {
+        Tooltips.install(this, id);
     }
 
-    public TooltipButton(String text, String tooltipKey, TabPane mainTabPane) {
-        super(text);
-        setMinWidth(USE_PREF_SIZE); // never shrink a button to "..." when space is short
-        this.mainTabPane = mainTabPane;
-        this.tooltip = assignTooltip(tooltipKey);
-        this.tooltipKey = tooltipKey;
-        setupKeyListener(tooltipKey);
-    }
-
-    private Tooltip assignTooltip(String tooltipKey) {
-        return DefinitionManager.assignTooltip(this, tooltipKey);
-    }
-
-    // Set up a key listener for the "T" key
-    private void setupKeyListener(String text) {
-        this.setOnMouseEntered(_ -> {
-            if (!FrozenTooltipManager.isFrozen().get()) {
-                this.requestFocus();
-            }
-        });
-
-        // Add a key listener for the "T" key to freeze the tooltip in place
-        this.setOnKeyPressed(event -> {
-            if (event.getCode() == KeyCode.T) {
-                FrozenTooltipManager.freeze(tooltip, this, mainTabPane);
-            } else if (event.getCode() == KeyCode.F) {
-                DefinitionManager.openDefinitionTab(tooltipKey, mainTabPane);
-            }
-        });
-
-        // Ensure the label is focusable to capture key events
-        this.setFocusTraversable(true);
+    /** Changes both the text (to the translation of the ID) and the tooltip. */
+    public void setTextId(String id) {
+        setText(TranslationManager.getTranslation(id));
+        setTooltipId(id);
     }
 }

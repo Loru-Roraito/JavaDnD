@@ -28,8 +28,6 @@ public class SuggestionTextField extends TextField {
         this.elementsList = elementsList;
         setPromptText(promptText);
 
-        setOnMouseClicked(_ -> FrozenTooltipManager.isFrozen().set(true));
-
         suggestionPopup.getContent().add(suggestionList);
         suggestionPopup.setAutoHide(true);
 
@@ -55,7 +53,6 @@ public class SuggestionTextField extends TextField {
         focusedProperty().addListener((_, _, isNowFocused) -> {
             if (!isNowFocused && !suggestionList.isFocused()) {
                 suggestionPopup.hide();
-                FrozenTooltipManager.isFrozen().set(false);
             }
         });
     }
